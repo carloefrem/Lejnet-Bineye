@@ -1,6 +1,8 @@
 """Very small translation helper (Arabic / English).
 
-Strings live in bineye/translations/<lang>.json.
+Strings live in bineye/translations/<lang>.json, plus one file per feature
+named <feature>.<lang>.json (for example auth.en.json), so each feature keeps
+its own text and teammates don't edit the same file.
 Templates call t("nav.home"); a missing key falls back to English, then to the key itself.
 The chosen language is kept in the session.
 """
@@ -17,9 +19,12 @@ bp = Blueprint("i18n", __name__)
 def _load(app):
     folder = os.path.join(app.root_path, "translations")
     for lang in app.config["LANGUAGES"]:
-        path = os.path.join(folder, f"{lang}.json")
-        with open(path, encoding="utf-8") as f:
-            _translations[lang] = json.load(f)
+        _translations[lang] = {}
+        # <lang>.json first, then every <feature>.<lang>.json in name order.
+        names = sorted(n for n in os.listdir(folder) if n.endswith(f".{lang}.json"))
+        for name in [f"{lang}.json"] + names:
+            with open(os.path.join(folder, name), encoding="utf-8") as f:
+                _translations[lang].update(json.load(f))
 
 
 def current_language():

@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}{{ t("auth.login") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<section class="form-card" aria-labelledby="login-title">
+  <h1 id="login-title">{{ t("auth.login") }}</h1>
+  <form method="post" class="stack">
+    {{ m.csrf() }}
+    {{ m.field("identifier", t("auth.phone_or_email"), identifier, attrs='autocomplete="username"') }}
+    <div class="field">
+      <label for="password">{{ t("auth.password") }}</label>
+      <div class="password-row">
+        <input id="password" name="password" type="password" required autocomplete="current-password">
+        <button type="button" class="button-secondary js-toggle-password" aria-controls="password"
+                data-show="{{ t('auth.show') }}" data-hide="{{ t('auth.hide') }}">{{ t("auth.show") }}</button>
+      </div>
+    </div>
+    <button class="button" type="submit">{{ t("auth.login") }}</button>
+  </form>
+  <p>{{ t("auth.no_account") }} <a href="{{ url_for('auth.register') }}">{{ t("auth.register") }}</a></p>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/forms.js') }}"></script>{% endblock %}

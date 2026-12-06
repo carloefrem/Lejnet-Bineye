@@ -4,6 +4,7 @@ from flask import Flask, render_template
 from config import Config
 from .extensions import db, migrate
 from .i18n import init_i18n
+from .security import init_security
 
 
 def create_app(config_class=Config):
@@ -20,9 +21,14 @@ def create_app(config_class=Config):
     # Translations: t("key") in templates, language switch route
     init_i18n(app)
 
+    # CSRF check on every POST form
+    init_security(app)
+
     # Blueprints (one folder per feature)
     from .main.routes import bp as main_bp
     app.register_blueprint(main_bp)
+    from .auth.routes import bp as auth_bp
+    app.register_blueprint(auth_bp)
 
     # Error pages
     @app.errorhandler(404)

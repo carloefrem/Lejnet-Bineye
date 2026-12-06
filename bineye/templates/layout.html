@@ -14,6 +14,18 @@
     <nav aria-label="{{ t('nav.main') }}">
       <ul class="nav-list">
         <li><a href="{{ url_for('main.home') }}">{{ t("nav.home") }}</a></li>
+        {% if g.user %}
+          <li class="nav-user">{{ g.user.name }}</li>
+          <li>
+            <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="link-button" type="submit">{{ t("auth.logout") }}</button>
+            </form>
+          </li>
+        {% else %}
+          <li><a href="{{ url_for('auth.login') }}">{{ t("auth.login") }}</a></li>
+          <li><a href="{{ url_for('auth.register') }}">{{ t("auth.register") }}</a></li>
+        {% endif %}
         <li>
           {% if lang == "ar" %}
             <a href="{{ url_for('i18n.set_language', code='en') }}" lang="en">{{ t("nav.language") }}</a>

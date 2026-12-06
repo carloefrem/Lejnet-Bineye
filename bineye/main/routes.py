@@ -1,8 +1,9 @@
 """Public pages that don't belong to a specific feature."""
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, g, jsonify, render_template
 from sqlalchemy import text
 
 from ..extensions import db
+from ..models import Announcement
 
 bp = Blueprint("main", __name__)
 
@@ -16,7 +17,9 @@ FEATURE_CARDS = [
 
 @bp.route("/")
 def home():
-    return render_template("main/home.html", cards=FEATURE_CARDS)
+    # Signed in with a building chosen: show its 3 latest announcements.
+    news = Announcement.latest(g.building.id, limit=3) if g.get("building") else []
+    return render_template("main/home.html", cards=FEATURE_CARDS, news=news)
 
 
 @bp.get("/health")

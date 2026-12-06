@@ -1,0 +1,18 @@
+{
+  "announcements.title": "Announcements",
+  "announcements.new": "New announcement",
+  "announcements.subject": "Title",
+  "announcements.body": "Message",
+  "announcements.pin_on_top": "Pin it on top",
+  "announcements.post": "Post",
+  "announcements.posted": "Announcement posted.",
+  "announcements.deleted": "Announcement deleted.",
+  "announcements.pinned": "Pinned",
+  "announcements.pin": "Pin",
+  "announcements.unpin": "Unpin",
+  "announcements.confirm_delete": "Delete this announcement?",
+  "announcements.none": "No announcements yet.",
+  "announcements.body_length": "Write a message of up to 5000 characters.",
+  "announcements.latest": "Latest news",
+  "announcements.all": "All announcements"
+}

@@ -260,3 +260,20 @@ td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 .meter { height: 8px; background: var(--color-border); border-radius: 999px; overflow: hidden; margin-top: 0.5rem; }
 .meter span { display: block; height: 100%; width: 0; background: var(--color-primary); }
 td.owes { color: #8e1b1b; font-weight: 600; }
+
+/* ---------- Announcements (Step 4) ---------- */
+.announcement-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+.announcement {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+.announcement.pinned { border-inline-start-color: var(--color-primary); }
+.announcement h3 { margin: 0; font-size: 1.1rem; }
+.announcement-head .hint { margin-top: 0.2rem; }
+.announcement-actions { margin-top: 0.4rem; }
+.pre-line { white-space: pre-line; overflow-wrap: anywhere; }
+.check { display: flex; align-items: center; gap: 0.5rem; }
+.home-news { margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }

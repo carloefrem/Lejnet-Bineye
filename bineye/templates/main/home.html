@@ -12,6 +12,20 @@
   {% endif %}
 </section>
 
+{% if current_building %}
+<section class="home-news" aria-labelledby="news-title">
+  <div class="page-head">
+    <h2 id="news-title">{{ t("announcements.latest") }} · {{ current_building.name }}</h2>
+    <a href="{{ url_for('announcements.index') }}">{{ t("announcements.all") }}</a>
+  </div>
+  {% for item in news %}
+    {% include "announcements/_item.html" %}
+  {% else %}
+    <p>{{ t("announcements.none") }}</p>
+  {% endfor %}
+</section>
+{% endif %}
+
 <section class="cards" aria-label="{{ t('app.name') }}">
   {% for card in cards %}
     <article class="card">

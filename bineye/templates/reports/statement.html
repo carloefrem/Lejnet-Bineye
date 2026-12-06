@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t("statement.title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>{{ t("statement.title") }}</h1>
+  <form class="row-form" id="statement-form" data-url="{{ url_for('reports.statement_json') }}">
+    <label for="period">{{ t("charges.month") }}</label>
+    <input id="period" name="period" type="month" value="{{ period }}" required>
+    {% if sees_units %}
+      <a class="button-secondary" id="csv-link" href="{{ url_for('reports.statement_csv', period=period) }}"
+         data-base="{{ url_for('reports.statement_csv') }}">{{ t("statement.csv") }}</a>
+    {% endif %}
+  </form>
+</div>
+<p class="hint">{{ t("statement.intro") if sees_units else t("statement.intro_resident") }}</p>
+
+<p id="statement-status" role="status" class="hint">{{ t("statement.loading") }}</p>
+
+<section class="stats" aria-label="{{ t('statement.totals') }}" id="stats" hidden>
+  <div class="stat"><p class="stat-label">{{ t("statement.charged") }}</p><p class="stat-value" dir="ltr" data-key="charged"></p></div>
+  <div class="stat"><p class="stat-label">{{ t("statement.collected") }}</p><p class="stat-value" dir="ltr" data-key="collected"></p></div>
+  <div class="stat"><p class="stat-label">{{ t("statement.rate") }}</p><p class="stat-value" dir="ltr" data-key="collection_rate"></p>
+    <div class="meter" aria-hidden="true"><span id="rate-bar"></span></div></div>
+  <div class="stat"><p class="stat-label">{{ t("statement.outstanding") }}</p><p class="stat-value" dir="ltr" data-key="outstanding"></p>
+    <p class="hint"><span data-key="units_behind"></span> / <span data-key="unit_count"></span> {{ t("statement.units_behind") }}</p></div>
+</section>
+
+<section class="panel" aria-labelledby="methods-title" id="methods-panel" hidden>
+  <h2 id="methods-title">{{ t("statement.by_method") }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">{{ t("payments.method") }}</th><th scope="col" class="num">USD</th></tr></thead>
+      <tbody id="methods-body"></tbody>
+    </table>
+  </div>
+</section>
+
+{% if sees_units %}
+<section class="panel" aria-labelledby="units-title" id="units-panel" hidden>
+  <h2 id="units-title">{{ t("statement.per_unit") }}</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th scope="col">{{ t("buildings.unit") }}</th>
+        <th scope="col" class="num">{{ t("statement.charged") }}</th>
+        <th scope="col" class="num">{{ t("balance.payment") }}</th>
+        <th scope="col" class="num">{{ t("statement.balance_total") }}</th>
+      </tr></thead>
+      <tbody id="units-body"></tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+<script type="application/json" id="statement-labels">
+{{ {"error": t("statement.error"), "none": "–",
+    "methods": {"cash_usd": t("method.cash_usd"), "cash_lbp": t("method.cash_lbp"),
+                "whish_omt": t("method.whish_omt"), "bank": t("method.bank")}}|tojson }}
+</script>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/statement.js') }}"></script>{% endblock %}

@@ -42,3 +42,49 @@ def check_password(value):
     if not re.search(r"[A-Za-z]", value) or not re.search(r"\d", value):
         return value, "validation.password"
     return value, None
+
+
+# ---------- Buildings and units (Step 2, Carlo) ----------
+
+UNIT_LABEL_RE = re.compile(r"^[\w\- ]{1,20}$", re.UNICODE)
+AMPERE_CHOICES = [0, 3, 5, 10, 15, 20, 25, 30]    # allow-list of generator tiers
+
+
+def clean_text(value, max_len, required=True):
+    value = " ".join((value or "").split())
+    if required and not value:
+        return value, "validation.required"
+    if len(value) > max_len or re.search(r"[<>{}]", value):
+        return value, "validation.text"
+    return value or None, None
+
+
+def clean_unit_label(value):
+    value = " ".join((value or "").split())
+    if not UNIT_LABEL_RE.match(value):
+        return value, "validation.unit_label"
+    return value, None
+
+
+def clean_int(value, low, high, required=False):
+    value = (value or "").strip()
+    if not value:
+        return None, ("validation.number" if required else None)
+    if not re.fullmatch(r"-?\d{1,9}", value) or not low <= int(value) <= high:
+        return value, "validation.number"
+    return int(value), None
+
+
+def clean_choice(value, choices, error="validation.choice"):
+    """Allow-list: the value must be one of the given choices."""
+    if value not in choices:
+        return value, error
+    return value, None
+
+
+def clean_amperes(value):
+    number, error = clean_int(value, 0, 100)
+    number = number or 0
+    if error or number not in AMPERE_CHOICES:
+        return value, "validation.amperes"
+    return number, None

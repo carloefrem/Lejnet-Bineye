@@ -163,3 +163,57 @@ button.button { border: 0; font: inherit; cursor: pointer; }
 }
 .inline-form { display: inline; margin: 0; }
 .nav-user { color: var(--color-muted); }
+
+/* ---------- Buildings, tables, panels (Step 2) ---------- */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+.page-head h1, .page-head h2 { margin: 0; }
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-top: 1.5rem;
+}
+.building-list { list-style: none; padding: 0; }
+.card-current { border-color: var(--color-primary); border-width: 2px; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; }
+.badge { background: #e8f1f8; color: var(--color-primary-dark); border-radius: 999px; padding: 0.1rem 0.7rem; font-size: 0.9rem; }
+
+.table-wrap { overflow-x: auto; margin-top: 1rem; position: relative; }   /* wide tables scroll inside, not the page */
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: start; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+thead th { color: var(--color-muted); font-size: 0.9rem; }
+td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
+.row-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.row-form select { font: inherit; padding: 0.3rem; }
+
+.grid-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem 1rem;
+  align-items: end;
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px dashed var(--color-border);
+}
+@media (min-width: 700px) { .grid-form { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); } }
+.field-inline { flex-direction: row; align-items: center; gap: 0.5rem; }
+.field-inline input { width: auto; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.nav-building { font-weight: 600; }
+.field { min-width: 0; }
+[hidden] { display: none !important; }   /* the hidden attribute wins over display: flex */
+
+/* Skip link: moved off screen upwards, so it never widens the page in RTL. */
+.skip-link { inset-inline-start: 0; transform: translateY(-120%); }
+.skip-link:focus { transform: none; }

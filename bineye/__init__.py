@@ -29,6 +29,8 @@ def create_app(config_class=Config):
     app.register_blueprint(main_bp)
     from .auth.routes import bp as auth_bp
     app.register_blueprint(auth_bp)
+    from .buildings.routes import bp as buildings_bp
+    app.register_blueprint(buildings_bp)
 
     # Error pages
     @app.errorhandler(404)

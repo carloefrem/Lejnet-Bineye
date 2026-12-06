@@ -1,0 +1,17 @@
+{% extends "layout.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}{{ t("buildings.new") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<section class="form-card" aria-labelledby="new-title">
+  <h1 id="new-title">{{ t("buildings.new") }}</h1>
+  <p class="hint">{{ t("buildings.new_hint") }}</p>
+  <form method="post" class="stack">
+    {{ m.csrf() }}
+    {{ m.field("name", t("buildings.name"), form.name, errors=errors, attrs='maxlength="100"') }}
+    {{ m.field("address", t("buildings.address"), form.address, errors=errors, required=false, attrs='maxlength="200"') }}
+    <button class="button" type="submit">{{ t("buildings.create") }}</button>
+  </form>
+</section>
+{% endblock %}

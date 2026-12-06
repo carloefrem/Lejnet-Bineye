@@ -1,6 +1,6 @@
-# Lejnet Bineye – building committee manager
+# binaCom. – everything between neighbours
 
-A web app for Lebanese residential building committees (لجنة البناية): units and households, shared fees (generator, water, elevator, concierge), USD/LBP payments with receipts, and announcements.
+A web app for Lebanese residential buildings (بينكم): residents, owners, tenants and their committee share fees (generator, water, elevator, concierge), USD/LBP payments with receipts, and announcements.
 
 GIN446 – Web Programming final project.
 

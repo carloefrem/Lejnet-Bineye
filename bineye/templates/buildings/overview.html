@@ -11,6 +11,15 @@
     </p>
   </div>
   {% if building.address %}<p class="hint">{{ building.address }}</p>{% endif %}
+
+  <nav class="quick-links" aria-label="{{ t('buildings.manage') }}">
+    {% if has_role("admin", "treasurer") %}
+      <a class="button-secondary" href="{{ url_for('finance.fees') }}">{{ t("fees.title") }}</a>
+    {% endif %}
+    {% if has_role("admin", "treasurer", "committee") %}
+      <a class="button-secondary" href="{{ url_for('finance.charges') }}">{{ t("charges.title") }}</a>
+    {% endif %}
+  </nav>
 </section>
 
 <section id="units" aria-labelledby="units-title" class="panel">

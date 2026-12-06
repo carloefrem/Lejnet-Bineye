@@ -217,3 +217,11 @@ td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 /* Skip link: moved off screen upwards, so it never widens the page in RTL. */
 .skip-link { inset-inline-start: 0; transform: translateY(-120%); }
 .skip-link:focus { transform: none; }
+
+/* ---------- Fees and charges (Step 3) ---------- */
+.muted-row { color: var(--color-muted); }
+.preview { margin-top: 1.25rem; }
+.preview h3 { margin: 0; font-size: 1.05rem; }
+.nav-list a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.quick-links a { text-decoration: none; }

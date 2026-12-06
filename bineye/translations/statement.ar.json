@@ -1,0 +1,17 @@
+{
+  "statement.title": "كشف حساب البناية",
+  "statement.intro": "مجاميع الشهر ورصيد كل وحدة (للجنة فقط).",
+  "statement.intro_resident": "مجاميع البناية لهذا الشهر. أرصدة الوحدات الأخرى تبقى خاصة.",
+  "statement.loading": "جارٍ التحميل…",
+  "statement.error": "تعذّر تحميل الأرقام. حاول مجدداً.",
+  "statement.totals": "المجاميع",
+  "statement.charged": "المستحق",
+  "statement.collected": "المحصّل",
+  "statement.rate": "نسبة التحصيل",
+  "statement.outstanding": "المتبقي (كل الأشهر)",
+  "statement.units_behind": "وحدات متأخرة",
+  "statement.by_method": "التحصيل حسب طريقة الدفع",
+  "statement.per_unit": "حسب الوحدة",
+  "statement.balance_total": "الرصيد (كل الأشهر)",
+  "statement.csv": "تنزيل CSV"
+}

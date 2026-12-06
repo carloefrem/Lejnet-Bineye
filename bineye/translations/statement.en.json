@@ -1,0 +1,17 @@
+{
+  "statement.title": "Building statement",
+  "statement.intro": "Totals for the month, and each unit's balance (committee only).",
+  "statement.intro_resident": "The building's totals for the month. Other units' balances stay private.",
+  "statement.loading": "Loading…",
+  "statement.error": "Couldn't load the numbers. Try again.",
+  "statement.totals": "Totals",
+  "statement.charged": "Charged",
+  "statement.collected": "Collected",
+  "statement.rate": "Collection rate",
+  "statement.outstanding": "Still owed (all months)",
+  "statement.units_behind": "units behind",
+  "statement.by_method": "Collected by payment method",
+  "statement.per_unit": "Per unit",
+  "statement.balance_total": "Balance (all months)",
+  "statement.csv": "Download CSV"
+}

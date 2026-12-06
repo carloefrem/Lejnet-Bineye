@@ -15,6 +15,7 @@
   <nav class="quick-links" aria-label="{{ t('buildings.manage') }}">
     <a class="button-secondary" href="{{ url_for('finance.my_balance') }}">{{ t("balance.title") }}</a>
     <a class="button-secondary" href="{{ url_for('reports.statement') }}">{{ t("statement.title") }}</a>
+    <a class="button-secondary" href="{{ url_for('announcements.index') }}">{{ t("announcements.title") }}</a>
     {% if has_role("admin", "treasurer") %}
       <a class="button-secondary" href="{{ url_for('finance.payments') }}">{{ t("payments.title") }}</a>
     {% endif %}

@@ -26,6 +26,23 @@ def test_home_page_shows_three_cards(client):
     assert response.get_data(as_text=True).count('class="card"') == 3
 
 
+def test_switch_to_arabic_sets_rtl(client):
+    client.get("/lang/ar")
+    response = client.get("/")
+    assert 'dir="rtl"' in response.get_data(as_text=True)
+
+
+def test_unknown_language_is_ignored(client):
+    client.get("/lang/xx")
+    response = client.get("/")
+    assert 'lang="en"' in response.get_data(as_text=True)
+
+
+def test_missing_page_returns_404(client):
+    response = client.get("/does-not-exist")
+    assert response.status_code == 404
+
+
 def test_health_reports_database(client):
     response = client.get("/health")
     assert response.status_code == 200

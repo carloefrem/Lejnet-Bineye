@@ -8,21 +8,9 @@ bp = Blueprint("main", __name__)
 
 # Cards on the home page: data in a list -> the template loops over it.
 FEATURE_CARDS = [
-    {
-        "icon": "$",
-        "title": "Payments in USD and LBP",
-        "text": "Every payment keeps the exchange rate used that day.",
-    },
-    {
-        "icon": "⚡",
-        "title": "Generator and shared fees",
-        "text": "Moteur by ampere tier, plus water, elevator and concierge fees.",
-    },
-    {
-        "icon": "📢",
-        "title": "Announcements",
-        "text": "Committee news for every household, with WhatsApp reminders later.",
-    },
+    {"key": "payments", "icon": "$"},
+    {"key": "generator", "icon": "⚡"},
+    {"key": "announcements", "icon": "📢"},
 ]
 
 

@@ -1,0 +1,11 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t("error.404.title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <h1>{{ t("error.404.title") }}</h1>
+  <p>{{ t("error.404.text") }}</p>
+  <p><a class="button" href="{{ url_for('main.home') }}">{{ t("error.back") }}</a></p>
+</section>
+{% endblock %}

@@ -2,17 +2,17 @@
 
 {% block content %}
 <section class="hero" aria-labelledby="home-title">
-  <h1 id="home-title">Welcome</h1>
-  <p class="lead">Your building's committee, payments and announcements in one place.</p>
-  <p>This is the starter version. Accounts, buildings and payments arrive in the next steps.</p>
+  <h1 id="home-title">{{ t("home.title") }}</h1>
+  <p class="lead">{{ t("app.tagline") }}</p>
+  <p>{{ t("home.intro") }}</p>
 </section>
 
-<section class="cards" aria-label="Features">
+<section class="cards" aria-label="{{ t('app.name') }}">
   {% for card in cards %}
     <article class="card">
       <span class="card-icon" aria-hidden="true">{{ card.icon }}</span>
-      <h2>{{ card.title }}</h2>
-      <p>{{ card.text }}</p>
+      <h2>{{ t("home.card." ~ card.key ~ ".title") }}</h2>
+      <p>{{ t("home.card." ~ card.key ~ ".text") }}</p>
     </article>
   {% endfor %}
 </section>

@@ -1,8 +1,9 @@
 """Application factory: builds and configures the Flask app."""
-from flask import Flask
+from flask import Flask, render_template
 
 from config import Config
 from .extensions import db, migrate
+from .i18n import init_i18n
 
 
 def create_app(config_class=Config):
@@ -16,8 +17,16 @@ def create_app(config_class=Config):
     # Import models so Flask-Migrate can see every table.
     from . import models  # noqa: F401
 
+    # Translations: t("key") in templates, language switch route
+    init_i18n(app)
+
     # Blueprints (one folder per feature)
     from .main.routes import bp as main_bp
     app.register_blueprint(main_bp)
+
+    # Error pages
+    @app.errorhandler(404)
+    def not_found(error):
+        return render_template("errors/404.html"), 404
 
     return app

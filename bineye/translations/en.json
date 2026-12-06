@@ -1,0 +1,20 @@
+{
+  "app.name": "Lejnet Bineye",
+  "app.tagline": "Your building's committee, payments and announcements in one place.",
+  "nav.main": "Main navigation",
+  "nav.home": "Home",
+  "nav.skip": "Skip to content",
+  "nav.language": "العربية",
+  "home.title": "Welcome",
+  "home.intro": "This is the starter version. Accounts, buildings and payments arrive in the next steps.",
+  "home.card.payments.title": "Payments in USD and LBP",
+  "home.card.payments.text": "Every payment keeps the exchange rate used that day.",
+  "home.card.generator.title": "Generator and shared fees",
+  "home.card.generator.text": "Moteur by ampere tier, plus water, elevator and concierge fees.",
+  "home.card.announcements.title": "Announcements",
+  "home.card.announcements.text": "Committee news for every household, with WhatsApp reminders later.",
+  "footer.text": "Lejnet Bineye · GIN446 project",
+  "error.404.title": "Page not found",
+  "error.404.text": "The page you asked for does not exist.",
+  "error.back": "Back to home"
+}

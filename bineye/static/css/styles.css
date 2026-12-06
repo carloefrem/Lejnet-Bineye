@@ -225,3 +225,27 @@ td.num, th.num { text-align: end; font-variant-numeric: tabular-nums; }
 .nav-list a[aria-current="page"] { font-weight: 700; text-decoration: none; }
 .quick-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 .quick-links a { text-decoration: none; }
+
+/* ---------- Payments, receipts, balances (Step 3) ---------- */
+.receipt {
+  max-width: 620px;
+  margin-inline: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+.receipt-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: flex-start; }
+.receipt-head h1 { margin: 0; }
+.receipt-list { display: grid; grid-template-columns: minmax(8rem, auto) 1fr; gap: 0.5rem 1rem; margin: 1.5rem 0; }
+.receipt-list dt { color: var(--color-muted); }
+.receipt-list dd { margin: 0; }
+.balance { margin: 0; font-weight: 700; padding: 0.3rem 0.8rem; border-radius: 999px; }
+.balance-due { background: #fde8e8; color: #8e1b1b; }
+.balance-credit, .balance-ok { background: #e6f6ea; color: #1b5e20; }
+
+@media print {
+  .site-header, .site-footer, .skip-link, .no-print, .flashes { display: none; }
+  body { background: #fff; }
+  .receipt { border: 0; }
+}

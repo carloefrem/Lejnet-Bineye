@@ -6,4 +6,4 @@ from flask import Blueprint
 
 bp = Blueprint("finance", __name__)
 
-from . import fees  # noqa: E402,F401
+from . import fees, payments  # noqa: E402,F401

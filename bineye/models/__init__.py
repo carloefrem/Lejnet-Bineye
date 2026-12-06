@@ -1,5 +1,5 @@
 """Database models.
 
-Step 1 has no tables yet. Step 2 adds user.py and building.py here,
-and each new model module must be imported below so migrations find it.
+Every model module must be imported here so Flask-Migrate finds its tables.
 """
+from .user import User  # noqa: F401

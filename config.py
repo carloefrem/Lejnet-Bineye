@@ -33,8 +33,15 @@ class Config:
     LANGUAGES = ["en", "ar"]
     RTL_LANGUAGES = {"ar"}
 
+    # Forms must send the CSRF token (see bineye/security.py).
+    CSRF_ENABLED = True
+    # Session cookie: not readable by JavaScript, only sent from our own site.
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+
 
 class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "test"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    CSRF_ENABLED = False   # tests post forms directly; test_auth.py checks CSRF itself

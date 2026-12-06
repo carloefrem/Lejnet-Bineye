@@ -1,0 +1,35 @@
+{% extends "layout.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}{{ t("auth.register") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<section class="form-card" aria-labelledby="register-title">
+  <h1 id="register-title">{{ t("auth.register") }}</h1>
+  <form method="post" class="stack js-validate" novalidate>
+    {{ m.csrf() }}
+    {{ m.field("name", t("auth.name"), form.name, errors=errors, attrs='autocomplete="name" maxlength="80"') }}
+    {{ m.field("phone", t("auth.phone"), form.phone, type="tel", errors=errors,
+               attrs='autocomplete="tel" inputmode="tel" placeholder="03 123 456" data-rule="phone"') }}
+    {{ m.field("email", t("auth.email_optional"), form.email, type="email", errors=errors, required=false,
+               attrs='autocomplete="email"') }}
+    <div class="field{% if errors.get('password') %} has-error{% endif %}">
+      <label for="password">{{ t("auth.password") }}</label>
+      <div class="password-row">
+        <input id="password" name="password" type="password" required minlength="8"
+               autocomplete="new-password" aria-describedby="password-hint{% if errors.get('password') %} password-error{% endif %}"
+               data-rule="password">
+        <button type="button" class="button-secondary js-toggle-password" aria-controls="password"
+                data-show="{{ t('auth.show') }}" data-hide="{{ t('auth.hide') }}">{{ t("auth.show") }}</button>
+      </div>
+      <p class="hint" id="password-hint">{{ t("auth.password_hint") }}</p>
+      {% if errors.get("password") %}<p class="field-error" id="password-error">{{ t(errors.password) }}</p>{% endif %}
+    </div>
+    {{ m.field("confirm", t("auth.confirm"), type="password", errors=errors, attrs='autocomplete="new-password" data-match="password"') }}
+    <button class="button" type="submit">{{ t("auth.create_account") }}</button>
+  </form>
+  <p>{{ t("auth.have_account") }} <a href="{{ url_for('auth.login') }}">{{ t("auth.login") }}</a></p>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/forms.js') }}"></script>{% endblock %}

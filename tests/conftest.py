@@ -1,0 +1,36 @@
+"""Shared test fixtures: a fresh in-memory database for every test."""
+import pytest
+
+from bineye import create_app
+from bineye.extensions import db
+from config import TestConfig
+
+
+@pytest.fixture
+def app():
+    app = create_app(TestConfig)
+    with app.app_context():
+        db.create_all()
+        yield app
+        db.session.remove()
+        db.drop_all()
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+def register(client, name="Rita Haddad", phone="03123456", password="secret123", email=""):
+    return client.post("/register", data={
+        "name": name, "phone": phone, "email": email,
+        "password": password, "confirm": password,
+    })
+
+
+def login(client, identifier="03123456", password="secret123"):
+    return client.post("/login", data={"identifier": identifier, "password": password})
+
+
+def logout(client):
+    return client.post("/logout")

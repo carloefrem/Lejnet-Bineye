@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+
+{% block content %}
+<section class="hero" aria-labelledby="home-title">
+  <h1 id="home-title">Welcome</h1>
+  <p class="lead">Your building's committee, payments and announcements in one place.</p>
+  <p>This is the starter version. Accounts, buildings and payments arrive in the next steps.</p>
+</section>
+
+<section class="cards" aria-label="Features">
+  {% for card in cards %}
+    <article class="card">
+      <span class="card-icon" aria-hidden="true">{{ card.icon }}</span>
+      <h2>{{ card.title }}</h2>
+      <p>{{ card.text }}</p>
+    </article>
+  {% endfor %}
+</section>
+{% endblock %}

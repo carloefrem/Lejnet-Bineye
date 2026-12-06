@@ -1,0 +1,33 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t("buildings.mine") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<section aria-labelledby="mine-title">
+  <div class="page-head">
+    <h1 id="mine-title">{{ t("buildings.mine") }}</h1>
+    <a class="button" href="{{ url_for('buildings.new_building') }}">{{ t("buildings.new") }}</a>
+  </div>
+
+  {% if my_buildings %}
+    <ul class="cards building-list">
+      {% for b in my_buildings %}
+        <li class="card{% if current_building and current_building.id == b.id %} card-current{% endif %}">
+          <h2>{{ b.name }}</h2>
+          {% if b.address %}<p class="hint">{{ b.address }}</p>{% endif %}
+          {% if current_building and current_building.id == b.id %}
+            <p><strong>{{ t("buildings.current") }}</strong> · <a href="{{ url_for('buildings.overview') }}">{{ t("buildings.open") }}</a></p>
+          {% else %}
+            <form method="post" action="{{ url_for('buildings.switch', building_id=b.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="button" type="submit">{{ t("buildings.switch_here") }}</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>{{ t("buildings.none") }}</p>
+  {% endif %}
+</section>
+{% endblock %}

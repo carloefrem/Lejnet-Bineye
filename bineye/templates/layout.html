@@ -15,6 +15,10 @@
       <ul class="nav-list">
         <li><a href="{{ url_for('main.home') }}">{{ t("nav.home") }}</a></li>
         {% if g.user %}
+          <li><a href="{{ url_for('buildings.my_buildings') }}">{{ t("nav.buildings") }}</a></li>
+          {% if current_building %}
+            <li><a class="nav-building" href="{{ url_for('buildings.overview') }}">{{ current_building.name }}</a></li>
+          {% endif %}
           <li class="nav-user">{{ g.user.name }}</li>
           <li>
             <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">

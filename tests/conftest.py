@@ -34,3 +34,15 @@ def login(client, identifier="03123456", password="secret123"):
 
 def logout(client):
     return client.post("/logout")
+
+
+def create_building(client, name="Bineyet Al Arz"):
+    return client.post("/buildings/new", data={"name": name, "address": "Achrafieh, Beirut"})
+
+
+def add_unit(client, label="1A", floor="1", kind="apartment", amperes="5"):
+    return client.post("/building/units", data={"label": label, "floor": floor, "kind": kind, "amperes": amperes})
+
+
+def add_member(client, identifier, role, unit_id=""):
+    return client.post("/building/members", data={"identifier": identifier, "role": role, "unit_id": unit_id})

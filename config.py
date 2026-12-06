@@ -38,6 +38,8 @@ class Config:
     # Session cookie: not readable by JavaScript, only sent from our own site.
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
+    # Refuse uploads bigger than 3 MB (proof of payment files are limited to 2 MB).
+    MAX_CONTENT_LENGTH = 3 * 1024 * 1024
 
 
 class TestConfig(Config):

@@ -13,6 +13,10 @@
   {% if building.address %}<p class="hint">{{ building.address }}</p>{% endif %}
 
   <nav class="quick-links" aria-label="{{ t('buildings.manage') }}">
+    <a class="button-secondary" href="{{ url_for('finance.my_balance') }}">{{ t("balance.title") }}</a>
+    {% if has_role("admin", "treasurer") %}
+      <a class="button-secondary" href="{{ url_for('finance.payments') }}">{{ t("payments.title") }}</a>
+    {% endif %}
     {% if has_role("admin", "treasurer") %}
       <a class="button-secondary" href="{{ url_for('finance.fees') }}">{{ t("fees.title") }}</a>
     {% endif %}

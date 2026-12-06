@@ -1,0 +1,94 @@
+{% extends "layout.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}{{ t("payments.title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<h1>{{ t("payments.title") }}</h1>
+
+<section class="panel" aria-labelledby="record-title">
+  <h2 id="record-title">{{ t("payments.record") }}</h2>
+  <form method="post" enctype="multipart/form-data" class="grid-form" id="payment-form" novalidate>
+    {{ m.csrf() }}
+    <div class="field{% if errors.get('unit_id') %} has-error{% endif %}">
+      <label for="unit_id">{{ t("buildings.unit") }}</label>
+      <select id="unit_id" name="unit_id" required>
+        <option value="">–</option>
+        {% for u in g.building.units %}
+          <option value="{{ u.id }}" {% if form.unit_id == u.id|string %}selected{% endif %}>
+            {{ u.label }} ({{ t("payments.owes") }} ${{ "%.2f"|format(balances[u.id]) }})
+          </option>
+        {% endfor %}
+      </select>
+      {% if errors.get("unit_id") %}<p class="field-error">{{ t(errors.unit_id) }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="method">{{ t("payments.method") }}</label>
+      <select id="method" name="method">
+        {% for mth in methods %}<option value="{{ mth }}" {% if mth == form.method %}selected{% endif %}>{{ t("method." ~ mth) }}</option>{% endfor %}
+      </select>
+      {% if errors.get("method") %}<p class="field-error">{{ t(errors.method) }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="currency">{{ t("payments.currency") }}</label>
+      <select id="currency" name="currency">
+        <option value="USD" {% if form.currency == "USD" %}selected{% endif %}>USD $</option>
+        <option value="LBP" {% if form.currency == "LBP" %}selected{% endif %}>LBP ل.ل.</option>
+      </select>
+    </div>
+    {{ m.field("amount", t("payments.amount"), form.amount, errors=errors, attrs='inputmode="decimal" dir="ltr"') }}
+    <div class="field js-lbp-only{% if errors.get('rate_lbp') %} has-error{% endif %}">
+      <label for="rate_lbp">{{ t("payments.rate") }}</label>
+      <input id="rate_lbp" name="rate_lbp" inputmode="decimal" dir="ltr" value="{{ form.rate_lbp }}" placeholder="89500">
+      {% if errors.get("rate_lbp") %}<p class="field-error">{{ t(errors.rate_lbp) }}</p>{% endif %}
+      <p class="hint" id="usd-preview" aria-live="polite"></p>
+    </div>
+    {{ m.field("paid_on", t("payments.paid_on"), form.paid_on, type="date", errors=errors) }}
+    {{ m.field("reference", t("payments.reference"), form.reference, errors=errors, required=false, attrs='maxlength="60"') }}
+    {{ m.field("note", t("payments.note"), form.note, errors=errors, required=false, attrs='maxlength="200"') }}
+    <div class="field{% if errors.get('proof') %} has-error{% endif %}">
+      <label for="proof">{{ t("payments.proof") }}</label>
+      <input id="proof" name="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-describedby="proof-hint">
+      <p class="hint" id="proof-hint">{{ t("payments.proof_hint") }}</p>
+      {% if errors.get("proof") %}<p class="field-error">{{ t(errors.proof) }}</p>{% endif %}
+    </div>
+    <button class="button" type="submit">{{ t("payments.save") }}</button>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="recent-title">
+  <h2 id="recent-title">{{ t("payments.recent") }}</h2>
+  {% if recent %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th scope="col">#</th>
+        <th scope="col">{{ t("payments.paid_on") }}</th>
+        <th scope="col">{{ t("buildings.unit") }}</th>
+        <th scope="col">{{ t("payments.method") }}</th>
+        <th scope="col" class="num">{{ t("payments.amount") }}</th>
+        <th scope="col" class="num">USD</th>
+        <th scope="col"><span class="visually-hidden">{{ t("payments.receipt") }}</span></th>
+      </tr></thead>
+      <tbody>
+        {% for p in recent %}
+        <tr>
+          <th scope="row">{{ p.receipt_no }}</th>
+          <td dir="ltr">{{ p.paid_on.isoformat() }}</td>
+          <td>{{ p.unit.label }}</td>
+          <td>{{ t("method." ~ p.method) }}</td>
+          <td class="num" dir="ltr">{{ "{:,.0f}".format(p.amount) if p.currency == "LBP" else "%.2f"|format(p.amount) }} {{ p.currency }}</td>
+          <td class="num" dir="ltr">{{ "%.2f"|format(p.amount_usd) }}</td>
+          <td><a href="{{ url_for('finance.receipt', payment_id=p.id) }}">{{ t("payments.receipt") }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p>{{ t("payments.none") }}</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/payments.js') }}"></script>{% endblock %}

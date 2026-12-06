@@ -124,3 +124,36 @@ def clean_date(value):
         return _date.fromisoformat((value or "").strip()), None
     except ValueError:
         return value, "validation.date"
+
+
+# ---------- Payments and uploads (Step 3, Gaelle) ----------
+
+RATE_MIN, RATE_MAX = 1_000, 500_000          # LBP per 1 USD, sanity limits
+MAX_PROOF_BYTES = 2 * 1024 * 1024             # 2 MB
+
+# Allow-list by the file's first bytes, not by its name (a name can lie).
+FILE_SIGNATURES = {
+    b"\x89PNG\r\n\x1a\n": "image/png",
+    b"\xff\xd8\xff": "image/jpeg",
+    b"%PDF-": "application/pdf",
+}
+
+
+def clean_rate(value):
+    rate, error = clean_money(value, RATE_MAX)
+    if error or rate < RATE_MIN:
+        return value, "validation.rate"
+    return rate, None
+
+
+def check_proof(file_storage):
+    """Return (bytes, mimetype, error_key). No file is fine: (None, None, None)."""
+    if file_storage is None or not file_storage.filename:
+        return None, None, None
+    data = file_storage.read(MAX_PROOF_BYTES + 1)
+    if len(data) > MAX_PROOF_BYTES:
+        return None, None, "validation.file_size"
+    for signature, mimetype in FILE_SIGNATURES.items():
+        if data.startswith(signature):
+            return data, mimetype, None
+    return None, None, "validation.file_type"

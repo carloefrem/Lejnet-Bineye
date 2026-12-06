@@ -1,0 +1,38 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t("payments.receipt") }} #{{ p.receipt_no }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<article class="receipt" aria-labelledby="receipt-title">
+  <header class="receipt-head">
+    <div>
+      <h1 id="receipt-title">{{ t("payments.receipt") }} #{{ p.receipt_no }}</h1>
+      <p class="hint">{{ g.building.name }}{% if g.building.address %} · {{ g.building.address }}{% endif %}</p>
+    </div>
+    <button type="button" class="button-secondary no-print js-print">{{ t("payments.print") }}</button>
+  </header>
+
+  <dl class="receipt-list">
+    <dt>{{ t("buildings.unit") }}</dt><dd>{{ p.unit.label }}</dd>
+    <dt>{{ t("payments.paid_on") }}</dt><dd dir="ltr">{{ p.paid_on.isoformat() }}</dd>
+    <dt>{{ t("payments.amount") }}</dt>
+    <dd dir="ltr">{{ "{:,.0f}".format(p.amount) if p.currency == "LBP" else "%.2f"|format(p.amount) }} {{ p.currency }}</dd>
+    {% if p.currency == "LBP" %}
+      <dt>{{ t("payments.rate") }}</dt><dd dir="ltr">{{ "{:,.0f}".format(p.rate_lbp) }} LBP = 1 USD</dd>
+    {% endif %}
+    <dt>{{ t("payments.value_usd") }}</dt><dd dir="ltr"><strong>${{ "%.2f"|format(p.amount_usd) }}</strong></dd>
+    <dt>{{ t("payments.method") }}</dt><dd>{{ t("method." ~ p.method) }}</dd>
+    {% if p.reference %}<dt>{{ t("payments.reference") }}</dt><dd dir="ltr">{{ p.reference }}</dd>{% endif %}
+    {% if p.note %}<dt>{{ t("payments.note") }}</dt><dd>{{ p.note }}</dd>{% endif %}
+    <dt>{{ t("payments.recorded_by") }}</dt><dd>{{ p.recorded_by.name }}</dd>
+    <dt>{{ t("payments.balance_now") }}</dt>
+    <dd dir="ltr">{% if totals.balance > 0 %}${{ "%.2f"|format(totals.balance) }}{% else %}{{ t("payments.settled") }}{% endif %}</dd>
+  </dl>
+
+  {% if p.proof_data %}
+    <p class="no-print"><a href="{{ url_for('finance.proof', payment_id=p.id) }}" target="_blank" rel="noopener">{{ t("payments.view_proof") }}</a></p>
+  {% endif %}
+</article>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/payments.js') }}"></script>{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t("balance.title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<h1>{{ t("balance.title") }}</h1>
+
+{% if not units %}
+  <p>{{ t("balance.no_units") }}</p>
+{% endif %}
+
+{% for item in units %}
+<section class="panel" aria-labelledby="unit-{{ item.unit.id }}">
+  <div class="page-head">
+    <h2 id="unit-{{ item.unit.id }}">{{ t("buildings.unit") }} {{ item.unit.label }}</h2>
+    {% if item.totals.balance > 0 %}
+      <p class="balance balance-due" dir="ltr">{{ t("balance.you_owe") }} ${{ "%.2f"|format(item.totals.balance) }}</p>
+    {% elif item.totals.balance < 0 %}
+      <p class="balance balance-credit" dir="ltr">{{ t("balance.credit") }} ${{ "%.2f"|format(-item.totals.balance) }}</p>
+    {% else %}
+      <p class="balance balance-ok">{{ t("payments.settled") }}</p>
+    {% endif %}
+  </div>
+
+  {% if item.history %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th scope="col">{{ t("balance.date") }}</th>
+        <th scope="col">{{ t("charges.description") }}</th>
+        <th scope="col" class="num">{{ t("balance.charge") }}</th>
+        <th scope="col" class="num">{{ t("balance.payment") }}</th>
+        <th scope="col" class="num">{{ t("balance.running") }}</th>
+      </tr></thead>
+      <tbody>
+        {% for row in item.history %}
+        <tr>
+          <td dir="ltr">{{ row.date.isoformat() }}</td>
+          <td>
+            {% if row.kind == "payment" %}
+              <a href="{{ url_for('finance.receipt', payment_id=row.obj.id) }}">{{ t("payments.receipt") }} {{ row.label }}</a>
+            {% else %}{{ row.label }}{% endif %}
+          </td>
+          <td class="num" dir="ltr">{% if row.kind == "charge" %}{{ "%.2f"|format(row.amount) }}{% endif %}</td>
+          <td class="num" dir="ltr">{% if row.kind == "payment" %}{{ "%.2f"|format(-row.amount) }}{% endif %}</td>
+          <td class="num" dir="ltr">{{ "%.2f"|format(row.running) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p>{{ t("balance.empty") }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

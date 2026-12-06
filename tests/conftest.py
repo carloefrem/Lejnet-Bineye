@@ -46,3 +46,18 @@ def add_unit(client, label="1A", floor="1", kind="apartment", amperes="5"):
 
 def add_member(client, identifier, role, unit_id=""):
     return client.post("/building/members", data={"identifier": identifier, "role": role, "unit_id": unit_id})
+
+
+def building_with_units(client, units=(("1A", "5"), ("1B", "10"), ("2A", "0"))):
+    """Rita registers, creates a building and adds units. Returns the units by label."""
+    from bineye.models import Unit
+    register(client)
+    create_building(client)
+    for label, amperes in units:
+        add_unit(client, label, amperes=amperes)
+    return {u.label: u for u in Unit.query.all()}
+
+
+def add_fee(client, name="Moteur", split="ampere", amount="4", category="generator", due_day="10"):
+    return client.post("/fees", data={"name": name, "category": category, "split": split,
+                                      "amount_usd": amount, "due_day": due_day})

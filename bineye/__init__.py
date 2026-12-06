@@ -31,6 +31,8 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     from .buildings.routes import bp as buildings_bp
     app.register_blueprint(buildings_bp)
+    from .finance import bp as finance_bp
+    app.register_blueprint(finance_bp)
 
     # Error pages
     @app.errorhandler(404)

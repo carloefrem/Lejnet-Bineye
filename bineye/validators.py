@@ -88,3 +88,39 @@ def clean_amperes(value):
     if error or number not in AMPERE_CHOICES:
         return value, "validation.amperes"
     return number, None
+
+
+# ---------- Money and dates (Step 3, Carlo) ----------
+
+from datetime import date as _date  # noqa: E402
+from decimal import Decimal  # noqa: E402
+
+MONEY_RE = re.compile(r"^\d{1,12}(?:\.\d{1,2})?$")
+PERIOD_RE = re.compile(r"^(20\d{2})-(0[1-9]|1[0-2])$")
+
+
+def clean_money(value, max_value=1_000_000):
+    """A positive amount with at most 2 decimals. Commas as thousand separators are allowed."""
+    value = (value or "").strip().replace(",", "")
+    if not MONEY_RE.match(value):
+        return value, "validation.money"
+    amount = Decimal(value)
+    if amount <= 0 or amount > max_value:
+        return value, "validation.money"
+    return amount, None
+
+
+def clean_period(value):
+    """A month written as YYYY-MM, e.g. 2026-12."""
+    value = (value or "").strip()
+    if not PERIOD_RE.match(value):
+        return value, "validation.period"
+    return value, None
+
+
+def clean_date(value):
+    """A date from <input type="date">, written as YYYY-MM-DD."""
+    try:
+        return _date.fromisoformat((value or "").strip()), None
+    except ValueError:
+        return value, "validation.date"

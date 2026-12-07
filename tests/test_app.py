@@ -21,9 +21,10 @@ def test_home_page_loads(client):
     assert b"Lejnet Bineye" in response.data
 
 
-def test_home_page_shows_three_cards(client):
-    response = client.get("/")
-    assert response.get_data(as_text=True).count('class="card"') == 3
+def test_home_page_has_five_rooms(client):
+    page = client.get("/").get_data(as_text=True)
+    assert page.count('class="room"') == 5
+    assert page.count('class="spot"') == 5
 
 
 def test_switch_to_arabic_sets_rtl(client):

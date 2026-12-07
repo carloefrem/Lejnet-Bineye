@@ -6,17 +6,12 @@ from ..extensions import db
 
 bp = Blueprint("main", __name__)
 
-# Cards on the home page: data in a list -> the template loops over it.
-FEATURE_CARDS = [
-    {"key": "payments", "icon": "$"},
-    {"key": "generator", "icon": "⚡"},
-    {"key": "announcements", "icon": "📢"},
-]
-
 
 @bp.route("/")
 def home():
-    return render_template("main/home.html", cards=FEATURE_CARDS)
+    # The home page is a walk along one street: its text lives in translations/home.<lang>.json,
+    # its pictures are drawn in the browser (static/js/scene-art.js, static/js/home.js).
+    return render_template("main/home.html")
 
 
 @bp.get("/health")

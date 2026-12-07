@@ -1,5 +1,10 @@
 {
+<<<<<<< HEAD
   "app.name": "Lejnet Bineye",
+=======
+  "app.name": "binaCom.",
+  "app.tagline": "Everything between neighbours.",
+>>>>>>> origin/main
   "nav.main": "Main navigation",
   "nav.footer": "More links",
   "nav.brand": "binaCom. home",
@@ -7,9 +12,22 @@
   "nav.tour": "The building",
   "nav.register": "Register",
   "nav.skip": "Skip to content",
+<<<<<<< HEAD
   "nav.back_home": "Back to home",
   "nav.language": "عربي",
   "footer.text": "Built for buildings. Made for neighbours.",
+=======
+  "nav.language": "العربية",
+  "home.title": "Welcome",
+  "home.intro": "Sign in, pick your building, and manage units, members, fees and payments.",
+  "home.card.payments.title": "Payments in USD and LBP",
+  "home.card.payments.text": "Every payment keeps the exchange rate used that day.",
+  "home.card.generator.title": "Generator and shared fees",
+  "home.card.generator.text": "Moteur by ampere tier, plus water, elevator and concierge fees.",
+  "home.card.announcements.title": "Announcements",
+  "home.card.announcements.text": "Committee news for every household, with WhatsApp reminders later.",
+  "footer.text": "binaCom. · GIN446 project",
+>>>>>>> origin/main
   "error.404.title": "Page not found",
   "error.404.text": "This door doesn’t open onto anything. Let’s walk you back to the street.",
   "error.back": "Back to home"

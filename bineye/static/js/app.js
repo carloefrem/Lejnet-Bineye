@@ -1,5 +1,8 @@
 // binaCom. – shared browser code (loaded on every page).
+<<<<<<< HEAD
 "use strict";
+=======
+>>>>>>> origin/main
 
 // Helper used by later steps: fetch JSON and throw on HTTP errors
 // (fetch does NOT reject on 404/500 by itself).

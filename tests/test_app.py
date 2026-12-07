@@ -18,7 +18,7 @@ def client():
 def test_home_page_loads(client):
     response = client.get("/")
     assert response.status_code == 200
-    assert b"Lejnet Bineye" in response.data
+    assert b"binaCom." in response.data
 
 
 def test_home_page_has_five_rooms(client):

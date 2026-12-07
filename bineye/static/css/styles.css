@@ -1,9 +1,15 @@
+<<<<<<< HEAD
 /* binaCom. — the shared look of every page (mobile first).
    VOICE  warm, calm, quietly elegant: a Lebanese street on a spring morning
    COLOUR ivory and limestone, shutter green for actions, terracotta for accents, a dusk navy footer
    TYPE   Fraunces for headings, Instrument Sans for text, Cormorant for the wordmark;
           Noto Naskh Arabic and IBM Plex Sans Arabic in Arabic
    The home page adds home.css. Left/right are written as start/end, so Arabic mirrors itself. */
+=======
+/* binaCom. – base styles (mobile first) */
+
+* { box-sizing: border-box; }
+>>>>>>> origin/main
 
 :root {
   color-scheme: light;
@@ -332,6 +338,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; accent-colo
 .stats { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1.4rem; }
 @media (min-width: 600px)  { .stats { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1024px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+<<<<<<< HEAD
 .stat {
   padding: 1.15rem 1.25rem 1.25rem; border-radius: 18px; min-width: 0;
   background: var(--paper); box-shadow: var(--shadow), 0 0 0 1px var(--line);
@@ -453,3 +460,28 @@ html[lang=ar] .nav a[lang=en] { font-family: var(--sans); }
   .receipt { box-shadow: none; background: #fff; }
   .receipt::after { display: none; }
 }
+=======
+.stat { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: 1rem; min-width: 0; }
+.stat-label { margin: 0; color: var(--color-muted); }
+.stat-value { margin: 0.2rem 0 0; font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.meter { height: 8px; background: var(--color-border); border-radius: 999px; overflow: hidden; margin-top: 0.5rem; }
+.meter span { display: block; height: 100%; width: 0; background: var(--color-primary); }
+td.owes { color: #8e1b1b; font-weight: 600; }
+
+/* ---------- Announcements (Step 4) ---------- */
+.announcement-list { display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; }
+.announcement {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-inline-start: 4px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+}
+.announcement.pinned { border-inline-start-color: var(--color-primary); }
+.announcement h3 { margin: 0; font-size: 1.1rem; }
+.announcement-head .hint { margin-top: 0.2rem; }
+.announcement-actions { margin-top: 0.4rem; }
+.pre-line { white-space: pre-line; overflow-wrap: anywhere; }
+.check { display: flex; align-items: center; gap: 0.5rem; }
+.home-news { margin-top: 2rem; display: flex; flex-direction: column; gap: 1rem; }
+>>>>>>> origin/main

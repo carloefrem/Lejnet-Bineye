@@ -1,0 +1,8 @@
+{# One announcement. Body text is escaped by Jinja; .pre-line keeps its line breaks. #}
+<article class="announcement{% if item.pinned %} pinned{% endif %}" aria-labelledby="ann-{{ item.id }}">
+  <header class="announcement-head">
+    <h3 id="ann-{{ item.id }}">{% if item.pinned %}<span class="badge">{{ t("announcements.pinned") }}</span> {% endif %}{{ item.title }}</h3>
+    <p class="hint"><span dir="ltr">{{ item.created_at.strftime("%Y-%m-%d") }}</span> · {{ item.created_by.name }}</p>
+  </header>
+  <p class="pre-line">{{ item.body }}</p>
+</article>

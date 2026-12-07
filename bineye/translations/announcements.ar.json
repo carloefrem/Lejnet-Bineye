@@ -1,0 +1,18 @@
+{
+  "announcements.title": "الإعلانات",
+  "announcements.new": "إعلان جديد",
+  "announcements.subject": "العنوان",
+  "announcements.body": "الرسالة",
+  "announcements.pin_on_top": "تثبيته في الأعلى",
+  "announcements.post": "نشر",
+  "announcements.posted": "تم نشر الإعلان.",
+  "announcements.deleted": "تم حذف الإعلان.",
+  "announcements.pinned": "مثبّت",
+  "announcements.pin": "تثبيت",
+  "announcements.unpin": "إلغاء التثبيت",
+  "announcements.confirm_delete": "حذف هذا الإعلان؟",
+  "announcements.none": "لا إعلانات بعد.",
+  "announcements.body_length": "اكتب رسالة حتى ٥٠٠٠ حرف.",
+  "announcements.latest": "آخر الأخبار",
+  "announcements.all": "كل الإعلانات"
+}

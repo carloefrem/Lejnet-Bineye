@@ -1,0 +1,52 @@
+{% extends "layout.html" %}
+{% import "_macros.html" as m with context %}
+
+{% block title %}{{ t("announcements.title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<h1>{{ t("announcements.title") }}</h1>
+
+{% if can_write %}
+<section class="panel" aria-labelledby="new-ann-title">
+  <h2 id="new-ann-title">{{ t("announcements.new") }}</h2>
+  <form method="post" action="{{ url_for('announcements.create') }}" class="stack">
+    {{ m.csrf() }}
+    {{ m.field("title", t("announcements.subject"), form.title, errors=errors, attrs='maxlength="120"') }}
+    <div class="field{% if errors.get('body') %} has-error{% endif %}">
+      <label for="body">{{ t("announcements.body") }}</label>
+      <textarea id="body" name="body" rows="5" required maxlength="5000" aria-describedby="body-count"
+                {% if errors.get('body') %}aria-invalid="true"{% endif %}>{{ form.body }}</textarea>
+      <p class="hint" id="body-count" aria-live="polite" data-max="5000"></p>
+      {% if errors.get("body") %}<p class="field-error">{{ t(errors.body) }}</p>{% endif %}
+    </div>
+    <label class="check"><input type="checkbox" name="pinned" value="1"> {{ t("announcements.pin_on_top") }}</label>
+    <button class="button" type="submit">{{ t("announcements.post") }}</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="announcement-list" aria-label="{{ t('announcements.title') }}">
+  {% for item in announcements %}
+    <div class="announcement-wrap">
+      {% include "announcements/_item.html" %}
+      {% if can_write %}
+      <div class="row-form announcement-actions">
+        <form method="post" action="{{ url_for('announcements.toggle_pin', announcement_id=item.id) }}" class="inline-form">
+          {{ m.csrf() }}
+          <button class="link-button" type="submit">{{ t("announcements.unpin") if item.pinned else t("announcements.pin") }}</button>
+        </form>
+        <form method="post" action="{{ url_for('announcements.delete', announcement_id=item.id) }}" class="inline-form js-confirm"
+              data-confirm="{{ t('announcements.confirm_delete') }}">
+          {{ m.csrf() }}
+          <button class="link-button" type="submit">{{ t("charges.delete") }}</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>{{ t("announcements.none") }}</p>
+  {% endfor %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/announcements.js') }}"></script>{% endblock %}

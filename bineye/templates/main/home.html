@@ -40,6 +40,7 @@
     </nav>
   </div>
 
+<<<<<<< HEAD
   <div class="copy" id="copy">
     <p class="ar" lang="ar" dir="rtl">يا أهلا بهالطَلّة</p>
     <h1 id="hero-title">{{ t("home.h1") }} <span class="h1b">{{ t("home.h1b") }}</span></h1>
@@ -59,6 +60,29 @@
     <p class="lede">{{ t("home.cap." ~ n ~ ".lede") }}</p>
     <button class="in-link" type="button" data-dive="{{ n }}">{{ t("home.cap." ~ n ~ ".go") }} <svg aria-hidden="true"><use href="#arrow"/></svg></button>
   </div>
+=======
+{% if current_building %}
+<section class="home-news" aria-labelledby="news-title">
+  <div class="page-head">
+    <h2 id="news-title">{{ t("announcements.latest") }} · {{ current_building.name }}</h2>
+    <a href="{{ url_for('announcements.index') }}">{{ t("announcements.all") }}</a>
+  </div>
+  {% for item in news %}
+    {% include "announcements/_item.html" %}
+  {% else %}
+    <p>{{ t("announcements.none") }}</p>
+  {% endfor %}
+</section>
+{% endif %}
+
+<section class="cards" aria-label="{{ t('app.name') }}">
+  {% for card in cards %}
+    <article class="card">
+      <span class="card-icon" aria-hidden="true">{{ card.icon }}</span>
+      <h2>{{ t("home.card." ~ card.key ~ ".title") }}</h2>
+      <p>{{ t("home.card." ~ card.key ~ ".text") }}</p>
+    </article>
+>>>>>>> origin/main
   {% endfor %}
   <div class="cap end" data-a=".86" data-b="9">
     <p class="ar" lang="ar" dir="rtl">تصبحوا على خير يا جيران</p>

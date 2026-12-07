@@ -1,17 +1,66 @@
 {% extends "layout.html" %}
+{# The home page: a walk along one Lebanese street from morning to evening (static/js/home.js, static/css/home.css). #}
+
+{% block title %}binaCom. · {{ t("app.name") }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block main_class %}{% endblock %}
+{% block nav_first %}<li><a href="#explore">{{ t("nav.tour") }}</a></li>{% endblock %}
+
+{% set other = "en" if lang == "ar" else "ar" %}
+{% set start_url = (url_for("buildings.overview") if current_building else url_for("buildings.my_buildings")) if g.user else url_for("auth.register") %}
+{% set start_label = t("home.open_building") if g.user else t("home.get_started") %}
 
 {% block content %}
-<section class="hero" aria-labelledby="home-title">
-  <h1 id="home-title">{{ t("home.title") }}</h1>
-  <p class="lead">{{ t("app.tagline") }}</p>
-  <p>{{ t("home.intro") }}</p>
-  {% if g.user %}
-    <p><a class="button" href="{{ url_for('buildings.overview') if current_building else url_for('buildings.my_buildings') }}">{{ t("home.signed_in") }}</a></p>
-  {% else %}
-    <p><a class="button" href="{{ url_for('auth.register') }}">{{ t("home.get_started") }}</a></p>
-  {% endif %}
-</section>
+<div class="journey" id="top">
+<section class="hero" id="hero" aria-labelledby="hero-title">
+  <div class="scene" id="scene1">
+    <div class="layer" data-k="sky" aria-hidden="true"></div>
+    <div class="layer" data-k="skyD" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+    <div class="layer wait" data-k="hills" aria-hidden="true"></div>
+    <div class="layer wait" data-k="hillsD" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+    <div class="layer" data-k="hillsL" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+    <div class="layer wait" data-k="street" aria-hidden="true"></div>
+    <div class="layer wait" data-k="streetD" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+    <div class="cam" id="cam">
+      <div class="layer wait" data-k="house" aria-hidden="true"></div>
+      <div class="layer wait" data-k="houseD" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+      <div class="layer wait" data-k="life" aria-hidden="true"></div>
+      <div class="layer wait" data-k="lifeDs" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+      <div class="layer" data-k="lifeD" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+    </div>
+    <div class="layer wait" data-k="fg" aria-hidden="true"></div>
+    <div class="layer wait" data-k="fgD" aria-hidden="true" style="opacity:0;visibility:hidden"></div>
+    <nav aria-label="{{ t('home.spots_label') }}" id="explore">
+      <ol class="spots">
+        {% for i in range(5) %}
+          <li><button class="spot" type="button" data-i="{{ i }}" aria-label="{{ t('home.spot.' ~ i) }}"></button></li>
+        {% endfor %}
+      </ol>
+    </nav>
+  </div>
 
+<<<<<<< HEAD
+  <div class="copy" id="copy">
+    <p class="ar" lang="ar" dir="rtl">يا أهلا بهالطَلّة</p>
+    <h1 id="hero-title">{{ t("home.h1") }} <span class="h1b">{{ t("home.h1b") }}</span></h1>
+    <p class="lede">{{ t("home.lede") }}</p>
+    <div class="actions">
+      <button class="btn pri" type="button" data-dive="0">{{ t("home.explore") }} <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <a class="btn sec" href="{{ start_url }}" data-go>{{ start_label }}</a>
+    </div>
+  </div>
+
+  {% set caps = [(".14", ".29"), (".31", ".45"), (".47", ".61"), (".63", ".76")] %}
+  {% for a, b in caps %}{% set n = loop.index %}
+  <div class="cap" data-a="{{ a }}" data-b="{{ b }}" data-z="{{ n }}">
+    <p class="say" lang="ar" dir="rtl">{{ t("home.cap." ~ n ~ ".say") }}</p>
+    <p class="k"><span class="n">0{{ n }}</span><i></i>{{ t("home.cap." ~ n ~ ".k") }}</p>
+    <h2>{{ t("home.cap." ~ n ~ ".h") }}</h2>
+    <p class="lede">{{ t("home.cap." ~ n ~ ".lede") }}</p>
+    <button class="in-link" type="button" data-dive="{{ n }}">{{ t("home.cap." ~ n ~ ".go") }} <svg aria-hidden="true"><use href="#arrow"/></svg></button>
+  </div>
+=======
 {% if current_building %}
 <section class="home-news" aria-labelledby="news-title">
   <div class="page-head">
@@ -33,6 +82,123 @@
       <h2>{{ t("home.card." ~ card.key ~ ".title") }}</h2>
       <p>{{ t("home.card." ~ card.key ~ ".text") }}</p>
     </article>
+>>>>>>> origin/main
   {% endfor %}
+  <div class="cap end" data-a=".86" data-b="9">
+    <p class="ar" lang="ar" dir="rtl">تصبحوا على خير يا جيران</p>
+    <h2>{{ t("home.end.h1") }}<br>{{ t("home.end.h2") }}</h2>
+    <p class="lede">{{ t("home.end.lede") }}</p>
+    <div class="actions">
+      <a class="btn pri" href="{{ start_url }}" data-go>{{ t("home.open_building") if g.user else t("home.end.cta") }} <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      {% if g.user %}
+        <a class="btn sec" href="{{ url_for('buildings.my_buildings') }}" data-go>{{ t("nav.buildings") }}</a>
+      {% else %}
+        <a class="btn sec" href="{{ url_for('auth.login') }}" data-go>{{ t("auth.login") }}</a>
+      {% endif %}
+    </div>
+    <p class="sig"><span lang="ar" dir="rtl">سوا، البناية أحلى</span> {{ t("footer.text") }}</p>
+  </div>
+
+  <div class="scroll-hint" id="scroll-hint" aria-hidden="true"><i></i><span lang="ar" dir="rtl">صباح الخير يا جيران</span>{{ t("home.scroll") }}</div>
+  <div class="tip" id="tip" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M5 18V8a5 5 0 0 1 10 0v10M3 18h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span></span></div>
 </section>
+</div>
+
+<div class="inside" id="inside" role="dialog" aria-modal="true" aria-label="{{ t('home.inside') }}" aria-hidden="true">
+  <div class="rooms">
+    <section class="room" data-r="0" aria-labelledby="rt0"><div class="art"></div><div class="rcopy">
+      <p class="k"><span lang="ar" dir="rtl">البيت بيتكن</span><i></i>{{ t("home.room.0.k") }}</p>
+      <h2 id="rt0" tabindex="-1">{{ t("home.room.0.h") }}</h2>
+      <p class="lede">{{ t("home.room.0.lede") }}</p>
+      <p class="can">{{ t("home.room.0.can") }}</p>
+      <div class="paper board"><p class="pt">{{ t("home.room.0.pt") }} <span lang="{{ other }}">{{ t("home.room.0.pt2") }}</span></p>
+        <ol>
+          {% for i in range(1, 7) %}
+            <li><b>{{ i }}</b>{{ t("home.room.0.n" ~ i) }}{% if i == 5 %} <em>{{ t("home.room.0.new") }}</em>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      </div>
+    </div></section>
+
+    <section class="room" data-r="1" aria-labelledby="rt1"><div class="art"></div><div class="rcopy">
+      <p class="k"><span lang="ar" dir="rtl">الحساب عالحساب</span><i></i>{{ t("home.room.1.k") }}</p>
+      <h2 id="rt1" tabindex="-1">{{ t("home.room.1.h") }}</h2>
+      <p class="lede">{{ t("home.room.1.lede") }}</p>
+      <p class="can">{{ t("home.room.1.can") }}</p>
+      <div class="paper rcpt"><p class="pt">{{ t("home.room.1.pt") }} <span dir="ltr">№ 0142</span></p>
+        <dl>
+          <dt>{{ t("home.room.1.fee") }}</dt><dd>{{ t("home.room.1.month") }}</dd>
+          <dt>{{ t("home.room.1.apt") }}</dt><dd>{{ t("home.room.1.who") }}</dd>
+          <dt>{{ t("home.room.1.amount") }}</dt><dd><b dir="ltr">$25.00</b><small dir="ltr">2,237,500 LBP</small></dd>
+          <dt>{{ t("home.room.1.received") }}</dt><dd>{{ t("home.room.1.when") }}</dd>
+        </dl>
+        <p class="stamp">{{ t("home.room.1.paid") }}</p>
+      </div>
+    </div></section>
+
+    <section class="room" data-r="2" aria-labelledby="rt2"><div class="art"></div><div class="rcopy">
+      <p class="k"><span lang="ar" dir="rtl">كل واحد عليه حصّته</span><i></i>{{ t("home.room.2.k") }}</p>
+      <h2 id="rt2" tabindex="-1">{{ t("home.room.2.h") }}</h2>
+      <p class="lede">{{ t("home.room.2.lede") }}</p>
+      <p class="can">{{ t("home.room.2.can") }}</p>
+      <div class="paper ledger"><p class="pt">{{ t("home.room.2.pt") }} <span>{{ t("home.room.2.pt2") }}</span></p>
+        <table>
+          <thead><tr><th scope="col">{{ t("home.room.2.cost") }}</th><th scope="col">{{ t("home.room.2.total") }}</th><th scope="col">{{ t("home.room.2.each") }}</th></tr></thead>
+          <tbody>
+            {% for key, total, each in [("moteur", "$480", "$60"), ("water", "$120", "$15"), ("natour", "$160", "$20")] %}
+              <tr><th scope="row">{{ t("home.room.2." ~ key) }}{% if lang != "ar" %} <span lang="ar">{{ t("home.room.2." ~ key ~ ".ar") }}</span>{% endif %}</th><td dir="ltr">{{ total }}</td><td dir="ltr">{{ each }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><th scope="row">{{ t("home.room.2.sum") }}</th><td dir="ltr">$760</td><td dir="ltr">$95</td></tr></tfoot>
+        </table>
+      </div>
+    </div></section>
+
+    <section class="room" data-r="3" aria-labelledby="rt3"><div class="art"></div><div class="rcopy">
+      <p class="k"><span lang="ar" dir="rtl">خبروا الجيران</span><i></i>{{ t("home.room.3.k") }}</p>
+      <h2 id="rt3" tabindex="-1">{{ t("home.room.3.h") }}</h2>
+      <p class="lede">{{ t("home.room.3.lede") }}</p>
+      <p class="can">{{ t("home.room.3.can") }}</p>
+      <div class="paper notes"><p class="pt">{{ t("home.room.3.pt") }} <span lang="{{ other }}">{{ t("home.room.3.pt2") }}</span></p>
+        <ul>
+          <li><b>{{ t("home.room.3.tank") }}</b>{{ t("home.room.3.tank.text") }}</li>
+          <li><b>{{ t("home.room.3.moteur") }}</b>{{ t("home.room.3.moteur.text") }}</li>
+          <li><b>{{ t("home.room.3.welcome") }}</b>{{ t("home.room.3.welcome.text") }} <span lang="ar">أهلا وسهلا</span>.</li>
+        </ul>
+      </div>
+    </div></section>
+
+    <section class="room" data-r="4" aria-labelledby="rt4"><div class="art"></div><div class="rcopy">
+      <p class="k"><span lang="ar" dir="rtl">إيد وحدة ما بتزقّف</span><i></i>{{ t("home.room.4.k") }}</p>
+      <h2 id="rt4" tabindex="-1">{{ t("home.room.4.h") }}</h2>
+      <p class="lede">{{ t("home.room.4.lede") }}</p>
+      <p class="can">{{ t("home.room.4.can") }}</p>
+      <div class="paper yearly"><p class="pt">{{ t("home.room.4.pt") }} <span lang="{{ other }}">{{ t("home.room.4.pt2") }}</span></p>
+        <dl>
+          <dt>{{ t("home.room.4.in") }}</dt><dd dir="ltr">$11,400</dd>
+          <dt>{{ t("home.room.4.out") }}</dt><dd dir="ltr">$10,250</dd>
+          <dt>{{ t("home.room.4.kept") }}</dt><dd dir="ltr"><b>$1,150</b></dd>
+        </dl>
+        <ul class="bars">
+          {% for key, w, total in [("moteur", "56%", "$5,760"), ("water", "14%", "$1,440"), ("natour", "19%", "$1,920"), ("cleaning", "11%", "$1,130")] %}
+            <li style="--w:{{ w }}"><span>{{ t("home.room.4." ~ key) }}</span><span dir="ltr">{{ total }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div></section>
+  </div>
+  <button class="out" type="button" id="out"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ t("home.out") }}</button>
+  <nav class="floors" aria-label="{{ t('home.floors') }}">
+    {% for i in range(5) %}
+      <button type="button" data-f="{{ i }}"><b>{{ t("home.floor." ~ i ~ ".b") }}</b><span>{{ t("home.floor." ~ i) }}</span></button>
+    {% endfor %}
+  </nav>
+</div>
+
+<script type="application/json" id="home-text">{{ {"tips": [t("home.tip.0"), t("home.tip.1"), t("home.tip.2"), t("home.tip.3"), t("home.tip.4")]}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scene-art.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
 {% endblock %}

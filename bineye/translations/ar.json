@@ -1,10 +1,22 @@
 {
+<<<<<<< HEAD
+  "app.name": "لجنة البناية",
+=======
   "app.name": "بينكم",
   "app.tagline": "كل شي بين الجيران.",
+>>>>>>> origin/main
   "nav.main": "القائمة الرئيسية",
+  "nav.footer": "روابط أخرى",
+  "nav.brand": "binaCom. الرئيسية",
   "nav.home": "الرئيسية",
+  "nav.tour": "البناية",
+  "nav.register": "سجّل",
   "nav.skip": "انتقل إلى المحتوى",
+  "nav.back_home": "العودة إلى الرئيسية",
   "nav.language": "English",
+<<<<<<< HEAD
+  "footer.text": "مبنية للبنايات، ومعمولة للجيران.",
+=======
   "home.title": "أهلاً وسهلاً",
   "home.intro": "سجّل دخولك، اختر بنايتك، وأدِر الوحدات والأعضاء والمصاريف والدفعات.",
   "home.card.payments.title": "الدفع بالدولار والليرة",
@@ -14,7 +26,8 @@
   "home.card.announcements.title": "الإعلانات",
   "home.card.announcements.text": "أخبار اللجنة لكل بيت، مع تذكيرات واتساب لاحقاً.",
   "footer.text": "بينكم · مشروع GIN446",
+>>>>>>> origin/main
   "error.404.title": "الصفحة غير موجودة",
-  "error.404.text": "الصفحة التي طلبتها غير موجودة.",
+  "error.404.text": "هالباب ما بيفتح على شي. خلّينا نرجّعك عالشارع.",
   "error.back": "العودة إلى الرئيسية"
 }

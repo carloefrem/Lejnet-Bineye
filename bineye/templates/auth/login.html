@@ -2,13 +2,16 @@
 {% import "_macros.html" as m with context %}
 
 {% block title %}{{ t("auth.login") }} · {{ t("app.name") }}{% endblock %}
+{% block body_class %}auth{% endblock %}
 
 {% block content %}
 <section class="form-card" aria-labelledby="login-title">
-  <h1 id="login-title">{{ t("auth.login") }}</h1>
+  <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
+  <h1 id="login-title">{{ t("auth.login_title") }}</h1>
+  <p class="sub">{{ t("auth.login_sub") }}</p>
   <form method="post" class="stack">
     {{ m.csrf() }}
-    {{ m.field("identifier", t("auth.phone_or_email"), identifier, attrs='autocomplete="username"') }}
+    {{ m.field("identifier", t("auth.phone_or_email"), identifier, attrs='autocomplete="username" placeholder="03 123 456"') }}
     <div class="field">
       <label for="password">{{ t("auth.password") }}</label>
       <div class="password-row">
@@ -19,7 +22,8 @@
     </div>
     <button class="button" type="submit">{{ t("auth.login") }}</button>
   </form>
-  <p>{{ t("auth.no_account") }} <a href="{{ url_for('auth.register') }}">{{ t("auth.register") }}</a></p>
+  <p class="switch">{{ t("auth.no_account") }} <a href="{{ url_for('auth.register') }}" data-go>{{ t("auth.register") }}</a></p>
+  <p class="back"><a href="{{ url_for('main.home') }}" data-go><svg class="go-arrow" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ t("nav.back_home") }}</a></p>
 </section>
 {% endblock %}
 

@@ -1,0 +1,30 @@
+{% extends "layout.html" %}
+{% import "_icons.html" as i with context %}
+
+{% block title %}{{ t("invite.title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+{% set r_name = role_name(invite.role, invite.building) %}
+<section class="form-card inv-page" aria-labelledby="inv-title">
+  <p class="kick"><span lang="ar" dir="rtl">إنت معزوم</span><i></i>{{ t("invite.kick") }}</p>
+  <h1 id="inv-title">{{ t("invite.h1")|replace("{building}", invite.building.name) }}</h1>
+  <div class="inv-card"><span class="key">{{ i.ic("key", 22) }}</span><div><b>{{ t("door.invite_card")|replace("{by}", invite.created_by.name)|replace("{name}", invite.building.name) }}</b>
+    <small>{% if invite.unit %}<span class="tag">{{ t("people.apt") }} {{ invite.unit.label }}</span>{% endif %}<span class="tag">{{ r_name }}</span>{{ t("door.invite_for") }} <span dir="ltr">{{ pretty_phone(invite.phone) }}</span></small></div></div>
+  {% if mine and verified %}
+    <p class="sub">{{ t("invite.yours") }}</p>
+    <form method="post" action="{{ url_for('people.accept', token=token) }}">
+      {{ i.csrf() }}
+      <button class="button" type="submit" style="width:100%">{{ i.ic("check", 16) }} {{ t("inbox.join")|replace("{name}", invite.building.name) }}</button>
+    </form>
+  {% elif mine %}
+    <p class="sub">{{ t("invite.confirm_first") }}</p>
+    <button class="button" type="button" data-verify style="width:100%">{{ i.ic("wa", 16) }} {{ t("verify.send") }}</button>
+  {% else %}
+    <p class="sub">{{ t("invite.not_yours")|replace("{name}", g.user.name)|replace("{phone}", pretty_phone(g.user.phone)) }}</p>
+    <form method="post" action="{{ url_for('auth.logout') }}">
+      {{ i.csrf() }}
+      <button class="button-secondary" type="submit" style="width:100%">{{ t("invite.log_out") }}</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

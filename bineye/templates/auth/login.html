@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% import "_macros.html" as m with context %}
+{# Log in: your own door on the landing (door.js). The light comes on, the key goes in; the wrong key rattles the door. #}
 
 {% block title %}{{ t("auth.login") }} · {{ t("app.name") }}{% endblock %}
 {% block body_class %}auth{% endblock %}
@@ -7,8 +8,10 @@
 {% block content %}
 <section class="form-card" aria-labelledby="login-title">
   <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
-  <h1 id="login-title">{{ t("auth.login_title") }}</h1>
+  <p class="kick"><span lang="ar" dir="rtl">أهلين</span><i></i>{{ t("auth.login") }}</p>
+  <h1 id="login-title">{{ t("door.login_h1")|safe }}</h1>
   <p class="sub">{{ t("auth.login_sub") }}</p>
+  {% if invite %}<p class="hint">{{ t("door.login_invite")|replace("{name}", invite.building.name) }}</p>{% endif %}
   <form method="post" class="stack">
     {{ m.csrf() }}
     {{ m.field("identifier", t("auth.phone_or_email"), identifier, attrs='autocomplete="username" placeholder="03 123 456"') }}
@@ -20,11 +23,27 @@
                 data-show="{{ t('auth.show') }}" data-hide="{{ t('auth.hide') }}">{{ t("auth.show") }}</button>
       </div>
     </div>
-    <button class="button" type="submit">{{ t("auth.login") }}</button>
+    <button class="button" type="submit">{{ t("auth.login") }} <svg aria-hidden="true"><use href="#arrow"/></svg></button>
   </form>
   <p class="switch">{{ t("auth.no_account") }} <a href="{{ url_for('auth.register') }}" data-go>{{ t("auth.register") }}</a></p>
   <p class="back"><a href="{{ url_for('main.home') }}" data-go><svg class="go-arrow" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ t("nav.back_home") }}</a></p>
+  <p class="sig" lang="ar" dir="rtl">سوا، البناية أحلى</p>
 </section>
+
+<div class="reg-say" aria-hidden="true">
+  <p class="ar" lang="ar" dir="rtl">نوّرت البيت</p>
+  <h2>{{ t("door.login_say") }}<em>{{ t("door.login_say2") }}</em></h2>
+  <p class="note"><span>✦</span><b>{{ t("door.login_note") }}</b></p>
+</div>
+<script type="application/json" id="door-data">{{ {
+  "page": "login", "next": url_for("auth.continue_"),
+  "base": t("door.login_note"), "light": t("door.login_light"), "key": t("door.login_key"),
+  "open": t("door.login_open"), "wrong": t("door.login_wrong"), "wrong_msg": t("auth.bad_login")
+}|tojson }}</script>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/forms.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scene-art.js') }}"></script>
+<script src="{{ url_for('static', filename='js/door.js') }}"></script>
+{% endblock %}

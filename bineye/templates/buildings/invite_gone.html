@@ -1,0 +1,12 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ t("invite.gone_title") }} · {{ t("app.name") }}{% endblock %}
+
+{% block content %}
+<section class="lost" aria-labelledby="gone-title">
+  <p class="ar" lang="ar" dir="rtl">الرابط ما عاد شغّال</p>
+  <h1 id="gone-title">{{ t("invite.gone_title") }}</h1>
+  <p>{{ t("invite.gone_text") }}</p>
+  <p><a class="button" href="{{ url_for('people.join') if g.user else url_for('auth.register') }}">{{ t("invite.gone_join") if g.user else t("nav.register") }}</a></p>
+</section>
+{% endblock %}

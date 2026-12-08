@@ -41,9 +41,20 @@ class Config:
     # Refuse uploads bigger than 3 MB (proof of payment files are limited to 2 MB).
     MAX_CONTENT_LENGTH = 3 * 1024 * 1024
 
+    # Phone numbers are confirmed with a 6-digit code (see bineye/phone.py).
+    PHONE_VERIFICATION = os.environ.get("PHONE_VERIFICATION", "1") != "0"
+    # "log": development, the code is printed in the log and shown on screen. "twilio": really sent.
+    PHONE_SENDER = os.environ.get("PHONE_SENDER", "log")
+    TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
+    TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
+    TWILIO_FROM = os.environ.get("TWILIO_FROM", "")              # "+1..." for SMS, "whatsapp:+1..." for WhatsApp
+    TWILIO_CONTENT_SID = os.environ.get("TWILIO_CONTENT_SID", "")  # approved WhatsApp code template
+
 
 class TestConfig(Config):
     TESTING = True
     SECRET_KEY = "test"
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     CSRF_ENABLED = False   # tests post forms directly; test_auth.py checks CSRF itself
+    PHONE_VERIFICATION = False   # most tests skip the code step; test_people.py switches it on
+    PHONE_SENDER = "log"

@@ -1,8 +1,5 @@
 // binaCom. – shared browser code (loaded on every page).
-<<<<<<< HEAD
 "use strict";
-=======
->>>>>>> origin/main
 
 // Helper used by later steps: fetch JSON and throw on HTTP errors
 // (fetch does NOT reject on 404/500 by itself).
@@ -35,7 +32,7 @@ async function getJSON(url) {
     void shut.offsetWidth;
     requestAnimationFrame(() => {
       shut.classList.remove("closed");           // the two leaves swing open
-      setTimeout(() => shut.classList.remove("on"), 850);
+      setTimeout(() => shut.classList.remove("on"), 560);
     });
   }
   function goThrough(href) {
@@ -45,11 +42,21 @@ async function getJSON(url) {
     shut.classList.add("on");
     void shut.offsetWidth;
     shut.classList.add("closed");
-    setTimeout(() => {
+    setTimeout(() => {          // leave as soon as the leaves meet
       try { sessionStorage.setItem("bc-shut", "1"); } catch (e) { /* private mode: no shutters on arrival */ }
       location.href = href;
-    }, 820);
+    }, 470);
   }
+  // Draw the leaves once, invisibly, when the page is idle: the first swing then runs at full frame rate.
+  function warm() {
+    if (leaving || shut.classList.contains("on") || root.classList.contains("shut-in")) return setTimeout(warm, 900);
+    shut.classList.add("warm", "closed");
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!leaving) shut.classList.remove("closed");
+      requestAnimationFrame(() => shut.classList.remove("warm"));
+    }));
+  }
+  if (!calm.matches) (window.requestIdleCallback || (f => setTimeout(f, 600)))(() => setTimeout(warm, 300));
   document.addEventListener("click", function (e) {
     const a = e.target.closest("a[data-go]");
     if (!a || calm.matches || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

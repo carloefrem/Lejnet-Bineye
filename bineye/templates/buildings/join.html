@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+{% import "_icons.html" as i with context %}
+
+{% block title %}{{ t("join.title") }} · {{ t("app.name") }}{% endblock %}
+{% block body_class %}jp{% endblock %}
+
+{% macro kick() -%}
+{% if fresh %}<p class="kick"><span lang="ar" dir="rtl">خطوة ٢</span><i></i>{{ t("join.step2") }}</p>
+{% else %}<p class="kick"><span lang="ar" dir="rtl">بنايتك</span><i></i>{{ t("join.hi")|replace("{name}", g.user.name.split()[0]) }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro found(b, roles) %}
+<div class="j-found">
+  <div class="j-bld"><span class="pic"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="6" y="4" width="18" height="24" rx="1.5" fill="#e4cfb3" stroke="#9a5636" stroke-width="1.4"/><rect x="9.5" y="7.5" width="4" height="3.5" fill="#6f8fa3"/><rect x="16.5" y="7.5" width="4" height="3.5" fill="#6f8fa3"/><rect x="9.5" y="13.5" width="4" height="3.5" fill="#6f8fa3"/><rect x="16.5" y="13.5" width="4" height="3.5" fill="#6f8fa3"/><rect x="9.5" y="19.5" width="4" height="3.5" fill="#6f8fa3"/><rect x="16.5" y="19.5" width="4" height="3.5" fill="#6f8fa3"/><path d="M13 28v-5h4v5" fill="#304c40"/></svg></span>
+    <span><b>{{ b.name }}</b><small>{% if b.address %}{{ b.address }} · {% endif %}{% if b.units %}{{ t("people.units_n")|replace("{n}", b.units|length|string) }}{% endif %}</small></span><span class="ok">{{ i.ic("check", 22) }}</span></div>
+  <form method="post" action="{{ url_for('people.send_request') }}">
+    {{ i.csrf() }}
+    <input type="hidden" name="code" value="{{ b.code }}">
+    <span class="j-lbl" id="ja">{{ t("join.which") }}</span>
+    {% if b.units %}
+    <div class="j-chips" role="radiogroup" aria-labelledby="ja">
+      {% for u in b.units %}<label><input type="radio" name="unit_id" value="{{ u.id }}" required>{{ u.label }}{% if u.kind == "shop" %}<small>{{ t("unit_kind.shop")|lower }}</small>{% endif %}</label>{% endfor %}
+    </div>
+    {% else %}
+    <div class="j-code"><input name="unit_label" placeholder="{{ t('join.apt_eg') }}" maxlength="20" aria-labelledby="ja" required style="font-size:18px;letter-spacing:.04em"></div>
+    <p class="j-hint">{{ t("join.no_list") }}</p>
+    {% endif %}
+    <span class="j-lbl" id="jr">{{ t("join.you_are") }}</span>
+    <div class="j-seg" role="radiogroup" aria-labelledby="jr">
+      {% for r in roles %}<label><input type="radio" name="role" value="{{ r.key }}"{% if loop.first %} checked{% endif %}>{{ role_name(r.key, b) }}</label>{% endfor %}
+    </div>
+    <button class="button j-go" type="submit">{{ i.ic("bell") }} {{ t("join.ring") }}</button>
+    <p class="j-note">{{ t("join.check_note") }}</p>
+  </form>
+</div>
+{% endmacro %}
+
+{% block content %}
+{% set scene_class = "st-found st-sent" if (welcome or pending) else ("st-found" if building else "") %}
+<div class="j-scene {{ scene_class }}" aria-hidden="true">{% include "buildings/art/lobby.svg" %}</div>
+<div class="j-side">
+  <section class="j-card" aria-labelledby="j-title" aria-live="polite">
+    <div class="j-view">
+    {% if welcome %}
+      {% set w_role = role_name(welcome.role, welcome.building) %}
+      <p class="kick"><span lang="ar" dir="rtl">أهلا وسهلا</span><i></i>{{ t("join.youre_in") }}</p>
+      <h1 id="j-title">{{ t("join.welcome_h1")|replace("{name}", g.user.name.split()[0])|safe }}</h1>
+      <p class="sub">{{ t("join.welcome_sub")|replace("{by}", welcome.created_by.name)|replace("{building}", welcome.building.name) }}</p>
+      <div class="j-tags">{% if welcome.unit %}<span>{{ t("people.apt") }} {{ welcome.unit.label }}</span>{% endif %}<span>{{ w_role }}</span></div>
+      <ol class="j-steps">
+        <li><i>{{ i.ic("check", 16) }}</i>{{ t("join.account_created") }}</li>
+        <li><i>{{ i.ic("check", 16) }}</i>{{ t("join.invite_accepted") }}</li>
+        <li><i>{{ i.ic("check", 16) }}</i>{{ t("join.resident_of")|replace("{building}", welcome.building.name) }}</li>
+      </ol>
+      <div class="j-row"><a class="button" href="{{ url_for('buildings.overview') }}" data-go>{{ t("join.open_building") }} {{ i.ic("arrow", 16) }}</a></div>
+      <span hidden data-note="{{ t('join.note_welcome') }}|{{ g.user.name }}|{{ w_role }}{% if welcome.unit %} · {{ t('people.apt') }} {{ welcome.unit.label }}{% endif %}|{{ welcome.building.code }}"></span>
+    {% elif pending %}
+      {% set p_role = role_name(pending.role, pending.building) %}
+      {% set admin = (pending.building.admins()[0].user.name.split()[0]) if pending.building.admins() else t("join.the_committee") %}
+      {{ kick() }}
+      <h1 id="j-title">{{ t("join.rang_h1")|safe }}</h1>
+      <p class="sub">{{ t("join.rang_sub")|replace("{building}", pending.building.name) }}</p>
+      <div class="j-tags"><span>{{ t("people.apt") }} {{ pending.apt }}</span><span>{{ p_role }}</span></div>
+      <ol class="j-steps">
+        {% if fresh %}<li><i>{{ i.ic("check", 16) }}</i>{{ t("join.account_created") }}</li>{% endif %}
+        <li><i>{{ i.ic("check", 16) }}</i>{{ t("join.sent_to")|replace("{admin}", admin) }}</li>
+        <li class="wait"><i>{{ i.ic("bell", 15) }}</i><span><b>{{ t("join.committee_confirms") }}</b> {{ t("join.your_apt_role") }}</span></li>
+      </ol>
+      <div class="j-row"><a class="button" href="{{ url_for('buildings.my_buildings') }}" data-go>{{ t("join.back_mine") }}</a></div>
+      <form method="post" action="{{ url_for('people.cancel_request') }}" style="margin:14px 0 0;text-align:center">
+        {{ i.csrf() }}<button class="j-link" type="submit">{{ t("join.cancel") }}</button>
+      </form>
+      <span hidden data-note="{{ t('join.note_knock') }}|{{ g.user.name }}|{{ p_role }} · {{ t('people.apt') }} {{ pending.apt }}|{{ pending.building.code }}"></span>
+    {% else %}
+      {{ kick() }}
+      <h1 id="j-title">{{ t("join.find_h1")|safe }}</h1>
+      {% if fresh %}<div class="j-progress" aria-hidden="true"><i></i><i class="off"></i></div>{% endif %}
+      <p class="sub">{{ t("join.find_sub") }}</p>
+      <div class="j-inv">{{ i.ic("wa") }}<span><b>{{ t("join.got_invite") }}</b> {{ t("join.got_invite_text") }}</span></div>
+      <div class="j-opt">
+        <h2>{{ i.ic("key") }}{{ t("join.on_bina") }}</h2>
+        <p>{{ t("join.type_code") }}</p>
+        {% if not verified %}
+          <div class="j-miss" style="background:#fbf0de;color:#7a5a22">{{ t("join.verify_first") }}</div>
+          <p style="margin:12px 0 0"><button class="button" type="button" data-verify>{{ i.ic("wa", 16) }} {{ t("verify.send") }}</button></p>
+        {% else %}
+        <form method="get" action="{{ url_for('people.join') }}" class="j-lookup">
+          <div class="j-code"><label class="visually-hidden" for="jc">{{ t("share.code_label") }}</label>
+            <input id="jc" name="code" value="{{ code }}" autocomplete="off" spellcheck="false" maxlength="7" placeholder="ABC-123" aria-describedby="jch" dir="ltr" required>
+            <noscript><button class="button" type="submit">{{ t("join.look") }}</button></noscript></div>
+        </form>
+        <p class="j-hint" id="jch">{{ t("join.code_hint") }}</p>
+        <div class="j-res">
+          {% if error %}<p class="j-miss">{{ t(error)|replace("{code}", code) }}</p>{% endif %}
+          {% if building %}{{ found(building, roles) }}{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      <div class="j-or">{{ t("join.or") }}</div>
+      <a class="j-new" href="{{ url_for('buildings.new_building') }}" data-go><span class="pic">{{ i.ic("plus", 20) }}</span><span><b>{{ t("join.setting_up") }}</b><small>{{ t("join.setting_up_text") }}</small></span>{{ i.ic("arrow") }}</a>
+    {% endif %}
+    </div>
+  </section>
+</div>
+<script type="application/json" id="join-data">{{ {
+  "lookup": url_for("people.lookup"), "send": url_for("people.send_request"), "csrf": csrf_token(),
+  "which": t("join.which"), "you_are": t("join.you_are"), "ring": t("join.ring"), "check_note": t("join.check_note"),
+  "apt_eg": t("join.apt_eg"), "no_list": t("join.no_list"), "shop": t("unit_kind.shop")|lower,
+  "units_n": t("people.units_n"), "admin": t("join.admin_is"), "failed": t("join.failed")
+}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/join.js') }}"></script>{% endblock %}

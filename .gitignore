@@ -7,3 +7,6 @@ local.db
 instance/
 .DS_Store
 .vscode/
+
+# local editor/assistant settings
+.claude/

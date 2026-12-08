@@ -1,5 +1,7 @@
 {% extends "layout.html" %}
 {% import "_macros.html" as m with context %}
+{# Sign-up: "your story starts at the front door". door.js draws the door and walks you through it;
+   the phone code step (otp.js) runs before the account is created. #}
 
 {% block title %}{{ t("auth.register") }} · {{ t("app.name") }}{% endblock %}
 {% block body_class %}auth{% endblock %}
@@ -7,13 +9,34 @@
 {% block content %}
 <section class="form-card" aria-labelledby="register-title">
   <svg class="mark" aria-hidden="true"><use href="#mark"/></svg>
-  <h1 id="register-title">{{ t("auth.register_title") }}</h1>
-  <p class="sub">{{ t("auth.register_sub") }}</p>
-  <form method="post" class="stack js-validate" novalidate>
+  {% if invite %}
+    <p class="kick"><span lang="ar" dir="rtl">إنت معزوم</span><i></i>{{ t("door.invited_kick") }}</p>
+    <h1 id="register-title">{{ t("door.invited_h1")|safe }}</h1>
+    <p class="sub">{{ t("door.invited_sub") }}</p>
+    <div class="inv-card">
+      <span class="key"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6.5" cy="10" r="3.5"/><path d="M10 10h8M15 10v3M17.5 10v2"/></svg></span>
+      <div><b>{{ t("door.invite_card")|replace("{by}", invite.created_by.name.split(" ")[0])|replace("{name}", invite.building.name) }}</b>
+        <small>{% if invite.unit %}<span class="tag">{{ t("people.apt") }} {{ invite.unit.label }}</span>{% endif %}<span class="tag">{{ role_name(invite.role, invite.building) }}</span>{{ t("door.invite_for") }} <span dir="ltr">{{ pretty_phone(invite.phone) }}</span></small></div>
+    </div>
+  {% else %}
+    <p class="kick"><span lang="ar" dir="rtl">تفضّلوا</span><i></i>{{ t("door.step1") }}</p>
+    <h1 id="register-title">{{ t("door.register_h1")|safe }}</h1>
+    <p class="sub">{{ t("auth.register_sub") }}</p>
+  {% endif %}
+  <div class="reg-progress" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <form method="post" class="stack js-validate" novalidate{% if config.PHONE_VERIFICATION %} data-need-code="1"{% endif %}>
     {{ m.csrf() }}
     {{ m.field("name", t("auth.name"), form.name, errors=errors, attrs='autocomplete="name" maxlength="80"') }}
-    {{ m.field("phone", t("auth.phone"), form.phone, type="tel", errors=errors,
-               attrs='autocomplete="tel" inputmode="tel" placeholder="03 123 456" data-rule="phone"') }}
+    {% if invite %}
+      <div class="field">
+        <label for="phone">{{ t("auth.phone") }}</label>
+        <input id="phone" name="phone" type="tel" value="{{ pretty_phone(form.phone) }}" readonly dir="ltr">
+        <span class="from-inv">✓ {{ t("door.from_invite") }}</span>
+      </div>
+    {% else %}
+      {{ m.field("phone", t("auth.phone"), form.phone, type="tel", errors=errors,
+                 attrs='autocomplete="tel" inputmode="tel" placeholder="03 123 456" data-rule="phone"') }}
+    {% endif %}
     {{ m.field("email", t("auth.email_optional"), form.email, type="email", errors=errors, required=false,
                attrs='autocomplete="email"') }}
     <div class="field{% if errors.get('password') %} has-error{% endif %}">
@@ -29,11 +52,33 @@
       {% if errors.get("password") %}<p class="field-error" id="password-error">{{ t(errors.password) }}</p>{% endif %}
     </div>
     {{ m.field("confirm", t("auth.confirm"), type="password", errors=errors, attrs='autocomplete="new-password" data-match="password"') }}
-    <button class="button" type="submit">{{ t("auth.create_account") }}</button>
+    {% if config.PHONE_VERIFICATION %}<p class="hint">{{ t("door.code_hint") }}</p>{% endif %}
+    <button class="button" type="submit">{{ t("auth.create_account") }} <svg aria-hidden="true"><use href="#arrow"/></svg></button>
   </form>
   <p class="switch">{{ t("auth.have_account") }} <a href="{{ url_for('auth.login') }}" data-go>{{ t("auth.login") }}</a></p>
   <p class="back"><a href="{{ url_for('main.home') }}" data-go><svg class="go-arrow" width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10H5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ t("nav.back_home") }}</a></p>
+  <p class="sig" lang="ar" dir="rtl">سوا، البناية أحلى</p>
 </section>
+
+<div class="reg-say" aria-hidden="true">
+  {% if invite %}
+    <p class="ar" lang="ar" dir="rtl">الجيران ناطرينك</p>
+    <h2>{{ t("door.invited_say")|replace("{name}", (form.name or "").split(" ")[0] or t("door.neighbour")) }}<em>{{ t("door.invited_say2") }}</em></h2>
+    <p class="note"><span>✦</span><b>{{ t("door.invited_note") }}</b></p>
+  {% else %}
+    <p class="ar" lang="ar" dir="rtl">يا أهلا بالجار الجديد</p>
+    <h2>{{ t("door.say") }}<em>{{ t("door.say2") }}</em></h2>
+    <p class="note"><span>✦</span><b>{{ t("door.note") }}</b></p>
+  {% endif %}
+</div>
+<script type="application/json" id="door-data">{{ {
+  "page": "register", "invite": invite is not none, "next": url_for("people.join", welcome=1),
+  "your_name": t("door.your_name"), "ready": t("door.ready"), "ready_name": t("door.ready_name")
+}|tojson }}</script>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='js/forms.js') }}"></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/forms.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scene-art.js') }}"></script>
+<script src="{{ url_for('static', filename='js/door.js') }}"></script>
+{% endblock %}

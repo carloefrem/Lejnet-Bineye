@@ -1,17 +1,63 @@
 {% extends "layout.html" %}
 {% import "_macros.html" as m with context %}
+{% import "_icons.html" as i with context %}
 
 {% block title %}{{ t("buildings.new") }} · {{ t("app.name") }}{% endblock %}
+{% block body_class %}bn{% endblock %}
 
 {% block content %}
-<section class="form-card" aria-labelledby="new-title">
-  <h1 id="new-title">{{ t("buildings.new") }}</h1>
-  <p class="hint">{{ t("buildings.new_hint") }}</p>
-  <form method="post" class="stack">
-    {{ m.csrf() }}
-    {{ m.field("name", t("buildings.name"), form.name, errors=errors, attrs='maxlength="100"') }}
-    {{ m.field("address", t("buildings.address"), form.address, errors=errors, required=false, attrs='maxlength="200"') }}
-    <button class="button" type="submit">{{ t("buildings.create") }}</button>
-  </form>
-</section>
+<div class="bn-wrap">
+  <div class="bn-left" aria-hidden="true">
+    <div class="bn-sheet">
+      {% include "buildings/art/blueprint.svg" %}
+      <svg class="bn-tools" viewBox="0 0 190 60"><g transform="rotate(-8 95 30)"><rect x="8" y="22" width="150" height="9" rx="2" fill="#d8b66d"/><path d="M158 22l20 4.5-20 4.5z" fill="#efd9a8"/><path d="M174 25.5l4 1-4 1z" fill="#3a3a3a"/><rect x="8" y="22" width="22" height="9" fill="#BC7658"/></g><g transform="rotate(14 95 40)"><rect x="40" y="40" width="120" height="6" rx="1" fill="rgba(251,247,238,.9)" stroke="#5d7d93" stroke-width=".8"/><path d="M50 40v3M60 40v2M70 40v3M80 40v2M90 40v3M100 40v2M110 40v3M120 40v2M130 40v3M140 40v2M150 40v3" stroke="#5d7d93" stroke-width=".7"/></g></svg>
+    </div>
+    <p class="bn-cap" aria-live="polite"><span class="dots"><i></i><i></i><i></i><i></i></span><span class="tx"></span><span class="ar" lang="ar" dir="rtl"></span></p>
+  </div>
+
+  <section class="form-card" aria-labelledby="new-title">
+    <p class="bn-kick"><span lang="ar" dir="rtl">حجر الأساس</span><i></i>{{ t("buildings.new") }}</p>
+    <h1 id="new-title">{{ t("newb.title")|safe }}</h1>
+    <p class="hint">{{ t("newb.hint") }}</p>
+    <div class="nb-hint">{{ i.ic("key", 18) }}<span><b style="color:var(--ink)">{{ t("newb.already") }}</b> {{ t("newb.already_text") }} <a href="{{ url_for('people.join') }}">{{ t("newb.join_code") }}</a></span></div>
+    <form method="post" class="stack" id="new-building">
+      {{ m.csrf() }}
+      {{ m.field("name", t("buildings.name"), form.name, errors=errors, attrs='maxlength="100"') }}
+      {{ m.field("address", t("manage.address"), form.address, errors=errors, required=false, attrs='maxlength="200"') }}
+      <input type="hidden" name="roles_form" value="1">
+      <fieldset class="nr">
+        <legend>{{ t("newb.roles") }}</legend>
+        <p>{{ t("newb.roles_text") }}</p>
+        <div class="nr-c">
+          {% for s in suggestions %}
+          <label><input type="checkbox" name="roles" value="{{ s.key }}"{% if s.key == "admin" or s.key in picked %} checked{% endif %}{% if s.key == "admin" %} disabled{% endif %}>{{ s.name_ar if lang == "ar" else s.name }}{% if lang != "ar" %} <small lang="ar">{{ s.name_ar }}</small>{% endif %}</label>
+          {% endfor %}
+          {% for c in custom %}
+          <label><input type="checkbox" name="custom_role" value="{{ c }}" checked>{{ c }}</label>
+          {% endfor %}
+        </div>
+        <div class="nr-own">
+          <label class="visually-hidden" for="nrn">{{ t("newb.own") }}</label>
+          <input id="nrn" name="custom_role" placeholder="{{ t('newb.own_ph') }}" maxlength="40">
+          <button type="button" data-add-own>+ {{ t("newb.add") }}</button>
+        </div>
+        {% if errors.get("roles") %}<p class="field-error">{{ t(errors["roles"]) }}</p>{% endif %}
+      </fieldset>
+      <button class="button" type="submit">{{ t("buildings.create") }}</button>
+    </form>
+  </section>
+</div>
+<script type="application/json" id="bn-data">{{ {
+  "stages": [
+    [t("newb.s1"), t("newb.s1_next"), "الأساس"],
+    [t("newb.s2"), t("newb.s2_next"), "الحيطان"],
+    [t("newb.s3"), t("newb.s3_next"), "عالخريطة"],
+    [t("newb.s4"), t("newb.s4_next"), "جاهزة"]
+  ],
+  "your_building": t("newb.your_building"), "your_street": t("newb.your_street"), "more": t("newb.more"),
+  "approved": t("newb.approved"), "opening": t("newb.opening"), "admin": t("role.admin"),
+  "me": g.user.name, "lang": lang
+}|tojson }}</script>
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='js/new-building.js') }}"></script>{% endblock %}

@@ -4,7 +4,7 @@ from datetime import date
 import click
 from flask import abort, flash, g, jsonify, redirect, render_template, request, url_for
 
-from ..buildings.access import role_required
+from ..buildings.access import has_perm, perm_required
 from ..extensions import db
 from ..i18n import t
 from ..models import Building, Charge, FeeTemplate, Unit
@@ -13,7 +13,7 @@ from ..validators import clean_choice, clean_date, clean_int, clean_money, clean
 from . import bp
 from .billing import due_date_for, generate_month, split_amounts
 
-MANAGERS = ("admin", "treasurer")
+MANAGERS = ("fees",)          # the permission that sets fees and records payments
 
 
 def this_month():
@@ -26,7 +26,7 @@ def month_bounds(period):
 
 
 @bp.route("/fees", methods=["GET", "POST"])
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def fees():
     errors = {}
     form = {"name": "", "category": "generator", "split": "equal", "amount_usd": "", "due_day": "10"}
@@ -51,7 +51,7 @@ def fees():
 
 
 @bp.post("/fees/<int:fee_id>/toggle")
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def toggle_fee(fee_id):
     fee = db.session.get(FeeTemplate, fee_id)
     if fee is None or fee.building_id != g.building.id:
@@ -62,7 +62,7 @@ def toggle_fee(fee_id):
 
 
 @bp.get("/fees/preview")
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def fee_preview():
     """JSON used by fees.js: what each unit would pay for a fee before it is saved."""
     split, e1 = clean_choice(request.args.get("split"), SPLIT_METHODS)
@@ -78,7 +78,7 @@ def fee_preview():
 
 
 @bp.route("/charges")
-@role_required(*MANAGERS, "committee")
+@perm_required("fees", "books")
 def charges():
     period, error = clean_period(request.args.get("period") or this_month())
     if error:
@@ -92,11 +92,11 @@ def charges():
     total = sum((c.amount_usd for c in rows), 0)
     return render_template("finance/charges.html", charges=rows, period=period, total=total,
                            kinds=[k for k in CHARGE_KINDS if k != "monthly"],
-                           can_manage=bool(g.roles & set(MANAGERS)), today=date.today().isoformat())
+                           can_manage=has_perm(*MANAGERS), today=date.today().isoformat())
 
 
 @bp.post("/charges/generate")
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def generate():
     period, error = clean_period(request.form.get("period"))
     if error:
@@ -108,7 +108,7 @@ def generate():
 
 
 @bp.post("/charges/one-off")
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def one_off():
     """A single charge for one unit or every unit: repairs, opening balances (old arrears)."""
     kind, error = clean_choice(request.form.get("kind"), ["one_off", "opening"])
@@ -137,7 +137,7 @@ def one_off():
 
 
 @bp.post("/charges/<int:charge_id>/delete")
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def delete_charge(charge_id):
     charge = db.session.get(Charge, charge_id)
     if charge is None or charge.building_id != g.building.id:

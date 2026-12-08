@@ -67,7 +67,8 @@ def test_login_does_not_redirect_to_other_sites(client):
     register(client)
     logout(client)
     response = client.post("/login?next=//evil.example", data={"identifier": "03123456", "password": "secret123"})
-    assert response.headers["Location"] == "/"
+    location = response.headers["Location"]
+    assert "evil" not in location and location.startswith("/") and not location.startswith("//")
 
 
 def test_post_without_csrf_token_is_refused(app):

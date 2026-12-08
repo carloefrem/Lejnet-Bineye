@@ -5,14 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}{{ t("app.name") }}{% endblock %}</title>
   {# Arriving through the green shutters: paint this page with them closed, app.js opens them. #}
+  {# Arriving through a door (sign-up, login): the page starts in the warm light of the hallway and fades in. #}
+  <script>try{if(sessionStorage.getItem("bc-door")){sessionStorage.removeItem("bc-door");if(!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("bc-arrive");setTimeout(function(){document.documentElement.classList.remove("bc-arrive")},1200)}}}catch(e){}</script>
   <script>try{if(sessionStorage.getItem("bc-shut")){sessionStorage.removeItem("bc-shut");if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("shut-in")}}catch(e){}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri&family=Cormorant+Garamond:wght@600&family=Fraunces:opsz,wght,SOFT@9..144,300..500,0..100&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Instrument+Sans:wght@400..600&family=Noto+Naskh+Arabic:wght@400..600&display=swap">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/buildings.css') }}">
   {% block head %}{% endblock %}
 </head>
-<body class="{% block body_class %}{% endblock %}{% if g.user %} signed-in{% endif %}">
+{% set street = request.endpoint not in ("main.home", "buildings.new_building", "people.join", "people.invite", "auth.login", "auth.register", "auth.verify_signup", "buildings.poster") %}
+<body class="{% block body_class %}{% endblock %}{% if g.user %} signed-in{% endif %}{% if street %} st{% endif %}">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
     <symbol id="mark" viewBox="0 0 40 40"><g fill="none" stroke="#a3804c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 34.5h32M8.5 34.5V15.5L20 6.5l11.5 9v19M20 9.8v2.6M12.8 15.6h14.4M13.4 21.4h13.2M14 21.4v-2.7a1.8 1.8 0 0 1 3.6 0v2.7M18.2 21.4v-3.1a1.8 1.8 0 0 1 3.6 0v3.1M22.4 21.4v-2.7a1.8 1.8 0 0 1 3.6 0v2.7M13.6 24.6h3v2.8h-3zM18.5 24.6h3v2.8h-3zM23.4 24.6h3v2.8h-3zM13.6 30h3v2.8h-3zM23.4 30h3v2.8h-3zM18.4 34.5v-3.4a1.6 1.6 0 0 1 3.2 0v3.4"/></g></symbol>
     <symbol id="arrow" viewBox="0 0 20 20"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -61,9 +66,18 @@
     {% endif %}
   {% endwith %}
 
+  {% block before_main %}
+  {% if current_building and request.endpoint and request.endpoint not in ("main.home", "buildings.overview", "buildings.my_buildings", "buildings.new_building", "people.join", "auth.login", "auth.register", "auth.verify_signup") and not request.endpoint.startswith("people.invite") %}
+    {# inside a building, every page has a way back to it #}
+    <div class="bc-backbar"><a class="bc-back" href="{{ url_for('buildings.overview') }}" data-go><svg aria-hidden="true" width="16" height="16"><use href="#arrow"/></svg><span>{{ t("nav.back_to") }} <b>{{ current_building.name }}</b></span></a></div>
+  {% endif %}
+  {% endblock %}
+  {% include "_cards.html" %}
+
   <main id="main" class="{% block main_class %}container{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  {% if street %}<div class="bc-street" aria-hidden="true"><div><img src="{{ url_for('static', filename='img/street.svg') }}" alt="" loading="lazy"></div></div>{% endif %}
 
   <footer class="foot">
     <a class="brand" href="{{ url_for('main.home') }}" aria-label="{{ t('nav.brand') }}"{% if request.endpoint != 'main.home' %} data-go{% endif %}><svg aria-hidden="true"><use href="#mark"/></svg><b>bina<span>Com.</span></b></a>
@@ -110,7 +124,15 @@
 
   <div class="shut" id="shut" aria-hidden="true"><div class="leafS l"></div><div class="leafS r"></div></div>
 
+  {# Strings for the "check your phone" window (static/js/otp.js) #}
+  <script type="application/json" id="otp-data">{{ {
+    "title": t("otp.title"), "sent": t("otp.sent"), "digit": t("otp.digit"), "again": t("otp.again"),
+    "again_in": t("otp.again_in"), "wrong_number": t("otp.wrong_number"), "close": t("otp.close"),
+    "dev": t("otp.dev"), "done": t("otp.done"), "done_text": t("otp.done_text"), "new_sent": t("otp.new_sent"),
+    "failed": t("otp.failed"), "csrf": csrf_token()
+  }|tojson }}</script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/otp.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

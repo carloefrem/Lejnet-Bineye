@@ -31,6 +31,10 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     from .buildings.routes import bp as buildings_bp
     app.register_blueprint(buildings_bp)
+    from .buildings.people import bp as people_bp
+    app.register_blueprint(people_bp)
+    from .phone import bp as phone_bp
+    app.register_blueprint(phone_bp)
     from .finance import bp as finance_bp
     app.register_blueprint(finance_bp)
     from .reports.routes import bp as reports_bp

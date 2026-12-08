@@ -1,0 +1,63 @@
+{# Cards above the page: one-time notices, an invite waiting for your number, and "confirm your number".
+   Filled in by inject_people() in buildings/people.py. #}
+{% if notices or invite_inbox or verify_nudge %}
+<div class="bc-cards">
+  {% for n in notices %}
+    {% set p = n.params %}
+    <div class="bc-inbox bc-notice" role="status">
+      <div class="in">
+        <span class="pic{% if n.kind == 'declined' %} warn{% else %} ok{% endif %}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">{% if n.kind == 'declined' %}<path d="M5 14V9a5 5 0 0 1 10 0v5l1.5 1.5h-13Z"/><path d="M8.5 17.5a1.6 1.6 0 0 0 3 0"/>{% else %}<path d="m4.5 10.5 3.5 3.5 7.5-8"/>{% endif %}</svg></span>
+        <span class="t">
+          <b>{{ t("notices." ~ n.kind ~ ".title")|replace("{name}", p.building or "") }}</b>
+          <small>{{ t("notices." ~ n.kind ~ ".text")
+                    |replace("{name}", p.building or "")
+                    |replace("{role}", role_name(p.role, n.building) if p.role else "")
+                    |replace("{apt}", p.apt or "–")
+                    |replace("{before}", p.before or "–")
+                    |replace("{by}", p.by or "") }}{% if n.kind == "approved" and p.corrected %} {{ t("notices.approved.corrected")|replace("{apt}", p.apt or "") }}{% endif %}</small>
+        </span>
+        {% if n.kind == "added" and n.building and n.building.deleted_at is none %}
+          <form method="post" action="{{ url_for('buildings.leave', building_id=n.building_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="no" type="submit">{{ t("notices.not_me") }}</button>
+          </form>
+        {% endif %}
+        <form method="post" action="{{ url_for('people.notice_seen', notice_id=n.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">{{ t("notices.ok") }}</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+
+  {% if verify_nudge %}
+    <div class="bc-inbox bc-verify">
+      <div class="in">
+        <span class="pic gold"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="6.5" cy="10" r="3.5"/><path d="M10 10h8M15 10v3M17.5 10v2"/></svg></span>
+        <span class="t"><b>{{ t("verify.title") }}</b><small><span dir="ltr">{{ phone_pretty }}</span>. {{ t("verify.text") }}</small></span>
+        <button class="button" type="button" data-verify>{{ t("verify.send") }}</button>
+      </div>
+    </div>
+  {% endif %}
+
+  {% for inv in invite_inbox %}
+    <div class="bc-inbox">
+      <div class="in">
+        <span class="pic wa"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 2.5a7.5 7.5 0 0 0-6.4 11.4L2.6 17.4l3.6-.9A7.5 7.5 0 1 0 10 2.5Z"/></svg></span>
+        <span class="t">
+          <b>{{ t("inbox.title")|replace("{name}", inv.building.name) }}</b>
+          <small>{{ t("inbox.text")|replace("{by}", inv.created_by.name.split(" ")[0])|replace("{role}", role_name(inv.role, inv.building)) }}{% if inv.unit %} {{ t("people.of_apt")|replace("{apt}", inv.unit.label) }}{% endif %}. {{ t("inbox.no_wait") }}</small>
+        </span>
+        <form method="post" action="{{ url_for('people.inbox_join', invite_id=inv.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="button" type="submit">{{ t("inbox.join")|replace("{name}", inv.building.name) }}</button>
+        </form>
+        <form method="post" action="{{ url_for('people.inbox_not_me', invite_id=inv.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="no" type="submit">{{ t("notices.not_me_short") }}</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

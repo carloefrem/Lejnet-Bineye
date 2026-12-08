@@ -1,16 +1,15 @@
 """Announcements: everyone in the building reads them, the committee writes them."""
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
-from ..buildings.access import building_required, has_role, role_required
+from ..buildings.access import building_required, has_perm, perm_required
 from ..extensions import db
 from ..i18n import t
 from ..models import Announcement
-from ..models.building import COMMITTEE_ROLES
 from ..validators import clean_text
 
 bp = Blueprint("announcements", __name__)
 
-WRITERS = tuple(COMMITTEE_ROLES)
+WRITERS = ("post",)
 
 
 @bp.route("/announcements")
@@ -18,11 +17,11 @@ WRITERS = tuple(COMMITTEE_ROLES)
 def index():
     return render_template("announcements/index.html",
                            announcements=Announcement.latest(g.building.id),
-                           can_write=has_role(*WRITERS), form={"title": "", "body": ""}, errors={})
+                           can_write=has_perm(*WRITERS), form={"title": "", "body": ""}, errors={})
 
 
 @bp.post("/announcements")
-@role_required(*WRITERS)
+@perm_required(*WRITERS)
 def create():
     form = {"title": request.form.get("title", ""), "body": request.form.get("body", "")}
     errors = {}
@@ -41,7 +40,7 @@ def create():
 
 
 @bp.post("/announcements/<int:announcement_id>/pin")
-@role_required(*WRITERS)
+@perm_required(*WRITERS)
 def toggle_pin(announcement_id):
     item = _get(announcement_id)
     item.pinned = not item.pinned
@@ -50,7 +49,7 @@ def toggle_pin(announcement_id):
 
 
 @bp.post("/announcements/<int:announcement_id>/delete")
-@role_required(*WRITERS)
+@perm_required(*WRITERS)
 def delete(announcement_id):
     db.session.delete(_get(announcement_id))
     db.session.commit()

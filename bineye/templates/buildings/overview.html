@@ -1,13 +1,30 @@
 {% extends "layout.html" %}
+{% import "_icons.html" as i with context %}
 
 {% block title %}{{ building.name }} · {{ t("app.name") }}{% endblock %}
 
 {% block content %}
+{% set code_text = t("share.code_text")|replace("{name}", building.name)|replace("{site}", request.host_url)|replace("{code}", building.code or "") %}
 <section aria-labelledby="b-title">
+  {% if just_created and is_admin %}
+  <div class="bc-new" role="status" data-dismiss-box>
+    <button class="x" type="button" data-dismiss aria-label="{{ t('otp.close') }}">{{ i.ic("x", 16) }}</button>
+    <p class="kick"><span lang="ar" dir="rtl">مبروك!</span><i></i>{{ t("overview.set_up") }}</p>
+    <h2>{{ building.name }} {{ t("overview.is_on") }} <em>binaCom</em></h2>
+    <p>{{ t("overview.first_admin") }}</p>
+    <ol class="bc-steps">
+      <li{% if building.units %} class="done"{% endif %}><b>{{ t("overview.step_units") }}</b><small>{{ t("overview.step_units_text") }}</small><a href="#units">{{ t("overview.step_units_go") }}</a></li>
+      <li{% if custom_roles %} class="done"{% endif %}><b>{{ t("overview.step_roles") }}</b><small>{% for r in building.roles %}{{ role_name(r.key, building) }}{% if not loop.last %}, {% endif %}{% endfor %}. {{ t("overview.step_roles_text") }}</small><a href="{{ url_for('people.page') }}#p-roles">{{ t("overview.step_roles_go") }}</a></li>
+      <li><b>{{ t("overview.step_code") }}</b><small>{{ t("overview.your_code") }} <b style="display:inline;font:600 13px var(--sans);color:var(--rust)" dir="ltr">{{ building.code }}</b>. {{ t("overview.step_code_text") }}</small><a href="{{ url_for('buildings.poster') }}" target="_blank" rel="noopener">{{ t("overview.step_code_go") }}</a></li>
+      <li><b>{{ t("overview.step_invite") }}</b><small>{{ t("overview.step_invite_text") }}</small><a href="{{ url_for('people.page') }}#p-new">{{ t("overview.step_invite_go") }}</a></li>
+    </ol>
+  </div>
+  {% endif %}
+
   <div class="page-head">
     <h1 id="b-title">{{ building.name }}</h1>
     <p class="badges">
-      {% for role in g.roles|sort %}<span class="badge">{{ t("role." ~ role) }}</span>{% endfor %}
+      {% for role in g.roles|sort %}<span class="badge">{{ role_name(role) }}</span>{% endfor %}
     </p>
   </div>
   {% if building.address %}<p class="hint">{{ building.address }}</p>{% endif %}
@@ -16,49 +33,68 @@
     <a class="button-secondary" href="{{ url_for('finance.my_balance') }}">{{ t("balance.title") }}</a>
     <a class="button-secondary" href="{{ url_for('reports.statement') }}">{{ t("statement.title") }}</a>
     <a class="button-secondary" href="{{ url_for('announcements.index') }}">{{ t("announcements.title") }}</a>
-    {% if has_role("admin", "treasurer") %}
+    {% if has_perm("fees") %}
       <a class="button-secondary" href="{{ url_for('finance.payments') }}">{{ t("payments.title") }}</a>
-    {% endif %}
-    {% if has_role("admin", "treasurer") %}
       <a class="button-secondary" href="{{ url_for('finance.fees') }}">{{ t("fees.title") }}</a>
     {% endif %}
-    {% if has_role("admin", "treasurer", "committee") %}
+    {% if has_perm("fees", "books") %}
       <a class="button-secondary" href="{{ url_for('finance.charges') }}">{{ t("charges.title") }}</a>
     {% endif %}
+    {% if has_perm("people", "roles") %}
+      <a class="button-secondary nb-link-btn" href="{{ url_for('people.page') }}">{{ t("people.title") }}</a>
+    {% endif %}
   </nav>
+
+  {% if building.code %}
+  <section class="bc-share" aria-labelledby="bc-code-t">
+    <div class="code">
+      <small id="bc-code-t">{{ t("share.code_label") }}</small><span class="ar" lang="ar" dir="rtl">رمز البناية</span>
+      <b dir="ltr">{{ building.code }}</b>
+      <div class="row">
+        <button type="button" data-copy="{{ building.code }}" data-copied="{{ t('share.copied') }}">{{ i.ic("copy", 15) }} {{ t("share.copy") }}</button>
+        <a class="wa" href="https://wa.me/?text={{ code_text|urlencode }}" target="_blank" rel="noopener">{{ i.ic("wa", 15) }} {{ t("share.whatsapp") }}</a>
+        <a href="{{ url_for('buildings.poster') }}" target="_blank" rel="noopener">{{ t("share.print") }}</a>
+      </div>
+    </div>
+    <div class="how">
+      <h2>{{ t("share.bring_in") }}</h2>
+      <p>{{ t("share.two_ways") if has_perm("people") else t("share.code_only") }}</p>
+      <div class="ways">
+        <div class="way"><i>{{ i.ic("key", 18) }}</i><span><b>{{ t("share.way_code") }}</b><small>{{ t("share.way_code_text") }}</small></span></div>
+        {% if has_perm("people") %}
+        <a class="way" href="{{ url_for('people.page') }}#p-new"><i>{{ i.ic("wa", 18) }}</i><span><b>{{ t("share.way_invite") }}</b><small>{{ t("share.way_invite_text") }}</small></span>{{ i.ic("arrow") }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
 </section>
 
 <section id="units" aria-labelledby="units-title" class="panel">
   <div class="page-head">
     <h2 id="units-title">{{ t("buildings.units") }} ({{ building.units|length }})</h2>
+    {% if building.units|length > 3 %}
     <div class="field field-inline">
       <label for="unit-filter">{{ t("buildings.filter") }}</label>
-      <input id="unit-filter" type="search" data-filter-table="units-table">
+      <input id="unit-filter" type="search" data-filter-units placeholder="{{ t('units.find') }}">
     </div>
+    {% endif %}
   </div>
 
   {% if building.units %}
-  <div class="table-wrap">
-    <table id="units-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ t("buildings.unit") }}</th>
-          <th scope="col">{{ t("buildings.floor") }}</th>
-          <th scope="col">{{ t("buildings.kind") }}</th>
-          <th scope="col">{{ t("buildings.amperes") }}</th>
-          <th scope="col">{{ t("buildings.tenant_books") }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for unit in building.units %}
-        <tr>
-          <th scope="row">{{ unit.label }}</th>
-          <td>{{ unit.floor if unit.floor is not none else "–" }}</td>
-          <td>{{ t("unit_kind." ~ unit.kind) }}</td>
-          <td>
-            {% if has_role("admin", "treasurer") %}
-              <form method="post" action="{{ url_for('buildings.set_amperes', unit_id=unit.id) }}" class="row-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="ug">
+    {% for floor, units in floors_of(building.units) %}
+    <div class="ug-floor">
+      <div class="ug-lab"><b>{% if floor is none %}–{% elif floor == 0 %}G{% else %}{{ floor }}{% endif %}</b><small>{{ floor_label(floor) }}</small></div>
+      <div class="ug-row">
+        {% for unit in units %}
+        <article class="ug-u" data-u="{{ unit.label|lower }}">
+          <header><b>{{ unit.label }}</b><span>{{ t("unit_kind." ~ unit.kind) }}</span></header>
+          <div class="ug-amp">
+            <span class="k">{{ i.ic("bolt", 14) }} {{ t("buildings.amperes") }}</span>
+            {% if has_perm("fees") %}
+              <form method="post" action="{{ url_for('buildings.set_amperes', unit_id=unit.id) }}" class="row-form" data-save-on-change>
+                {{ i.csrf() }}
                 <label class="visually-hidden" for="amp-{{ unit.id }}">{{ t("buildings.amperes") }} {{ unit.label }}</label>
                 <select id="amp-{{ unit.id }}" name="amperes">
                   {% for a in ampere_choices %}<option value="{{ a }}" {% if a == unit.amperes %}selected{% endif %}>{{ a }}A</option>{% endfor %}
@@ -66,37 +102,40 @@
                 <button class="button-secondary" type="submit">{{ t("buildings.save") }}</button>
               </form>
             {% else %}
-              {{ unit.amperes }}A
+              <span class="v">{{ unit.amperes }}A</span>
             {% endif %}
-          </td>
-          <td>
+          </div>
+          <div class="ug-bk">
+            <span class="k">{{ t("buildings.tenant_books") }}</span>
             {% if unit.id in my_owned_unit_ids %}
               <form method="post" action="{{ url_for('buildings.tenant_books', unit_id=unit.id) }}" class="row-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {{ i.csrf() }}
                 <input type="hidden" name="allow" value="{{ '0' if unit.tenant_can_view_books else '1' }}">
                 <span>{{ t("buildings.yes") if unit.tenant_can_view_books else t("buildings.no") }}</span>
                 <button class="button-secondary" type="submit">{{ t("buildings.change") }}</button>
               </form>
             {% else %}
-              {{ t("buildings.yes") if unit.tenant_can_view_books else t("buildings.no") }}
+              <span class="v">{{ t("buildings.yes") if unit.tenant_can_view_books else t("buildings.no") }}</span>
             {% endif %}
-          </td>
-        </tr>
+          </div>
+        </article>
         {% endfor %}
-      </tbody>
-    </table>
+      </div>
+    </div>
+    {% endfor %}
   </div>
   {% else %}
     <p>{{ t("buildings.no_units") }}</p>
   {% endif %}
 
-  {% if is_admin %}
-  <form method="post" action="{{ url_for('buildings.add_unit') }}" class="grid-form" aria-label="{{ t('buildings.add_unit') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if has_perm("people") %}
+  <button type="button" class="ug-add" data-open-add hidden>{{ i.ic("plus", 18) }}<span><b>{{ t("units.add") }}</b><small>{{ t("units.add_text") }}</small></span></button>
+  <form method="post" action="{{ url_for('buildings.add_unit') }}" class="grid-form ug-form" data-add-unit aria-label="{{ t('buildings.add_unit') }}">
+    {{ i.csrf() }}
     <div class="field"><label for="label">{{ t("buildings.unit") }}</label>
       <input id="label" name="label" required maxlength="20" placeholder="3B"></div>
     <div class="field"><label for="floor">{{ t("buildings.floor") }}</label>
-      <input id="floor" name="floor" type="number" min="-5" max="99"></div>
+      <input id="floor" name="floor" type="number" min="-5" max="99" placeholder="{{ t('units.floor_eg') }}"></div>
     <div class="field"><label for="kind">{{ t("buildings.kind") }}</label>
       <select id="kind" name="kind">{% for k in unit_kinds %}<option value="{{ k }}">{{ t("unit_kind." ~ k) }}</option>{% endfor %}</select></div>
     <div class="field"><label for="amperes">{{ t("buildings.amperes") }}</label>
@@ -117,49 +156,42 @@
           <th scope="col">{{ t("auth.phone") }}</th>
           <th scope="col">{{ t("buildings.role") }}</th>
           <th scope="col">{{ t("buildings.unit") }}</th>
-          {% if is_admin %}<th scope="col"><span class="visually-hidden">{{ t("buildings.remove") }}</span></th>{% endif %}
         </tr>
       </thead>
       <tbody>
         {% for m in members %}
         <tr>
-          <td>{{ m.user.name }}</td>
-          <td dir="ltr">{{ m.user.phone }}</td>
-          <td>{{ t("role." ~ m.role) }}</td>
-          <td>{{ m.unit.label if m.unit else "–" }}</td>
-          {% if is_admin %}
-          <td>
-            <form method="post" action="{{ url_for('buildings.remove_member', membership_id=m.id) }}" class="row-form">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="link-button" type="submit">{{ t("buildings.remove") }}</button>
-            </form>
-          </td>
-          {% endif %}
+          <td>{{ m.user.name }}{% if m.user.id == g.user.id %} <small class="hint">({{ t("people.you") }})</small>{% endif %}</td>
+          <td dir="ltr">{{ pretty_phone(m.user.phone) }}</td>
+          <td>{% for r in m.roles %}{{ role_name(r) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          <td>{{ m.units|map(attribute="label")|join(", ") or "–" }}</td>
+        </tr>
+        {% endfor %}
+        {% for inv in invites %}
+        <tr>
+          <td>{{ inv.name or t("people.invited_neighbour") }} <span class="bc-tag inv">{{ t("people.invited") }}</span></td>
+          <td dir="ltr">{{ pretty_phone(inv.phone) }}</td>
+          <td>{{ role_name(inv.role) }}</td>
+          <td>{{ inv.unit.label if inv.unit else "–" }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
-  {% if is_admin %}
-  <form method="post" action="{{ url_for('buildings.add_member') }}" class="grid-form" aria-label="{{ t('buildings.add_member') }}">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="field"><label for="identifier">{{ t("auth.phone_or_email") }}</label>
-      <input id="identifier" name="identifier" required>
-      <p class="hint">{{ t("buildings.member_hint") }}</p></div>
-    <div class="field"><label for="role">{{ t("buildings.role") }}</label>
-      <select id="role" name="role" data-unit-roles="owner tenant">
-        {% for r in roles %}<option value="{{ r }}">{{ t("role." ~ r) }}</option>{% endfor %}
-      </select></div>
-    <div class="field"><label for="unit_id">{{ t("buildings.unit") }}</label>
-      <select id="unit_id" name="unit_id">
-        <option value="">–</option>
-        {% for unit in building.units %}<option value="{{ unit.id }}">{{ unit.label }}</option>{% endfor %}
-      </select></div>
-    <button class="button" type="submit">{{ t("buildings.add_member") }}</button>
-  </form>
+  {% if has_perm("people") %}
+  <a class="bc-add" href="{{ url_for('people.page') }}"><i>{{ i.ic("plus", 18) }}</i><span><b>{{ t("overview.add_title") }}</b><small>{{ t("overview.add_text") }}</small></span>{{ i.ic("arrow") }}</a>
   {% endif %}
 </section>
+{% endif %}
+
+{% if is_admin %}
+<section class="bm-set" aria-labelledby="bm-set-t">
+  <h2 id="bm-set-t">{{ t("manage.settings") }}</h2><p>{{ t("manage.admins_only") }}</p>
+  <div class="bm-row"><span><b>{{ t("manage.name_address") }}</b><small>{{ building.name }}{% if building.address %} · {{ building.address }}{% endif %}</small></span><button type="button" data-dialog="dlg-edit">{{ t("manage.edit") }}</button></div>
+  <div class="bm-row"><span><b>{{ t("manage.delete_this") }}</b><small>{{ t("manage.delete_text")|replace("{days}", "30") }}</small></span><button type="button" class="red" data-dialog="dlg-del">{{ t("manage.delete") }}…</button></div>
+</section>
+{% import "buildings/_manage.html" as manage with context %}{{ manage.dialogs(building) }}
 {% endif %}
 {% endblock %}
 

@@ -1,0 +1,36 @@
+{# Edit and delete dialogs for one building (admins). Opened by [data-dialog="<id>"] buttons (static/js/buildings.js).
+   Without JavaScript the dialogs can't open; the forms still work from the building page settings. #}
+{% import "_icons.html" as i with context %}
+{% macro dialogs(b, suffix="") %}
+{% set residents = b.memberships|map(attribute="user_id")|unique|list|length %}
+<dialog class="bm-dlg" id="dlg-edit{{ suffix }}" aria-labelledby="dlg-edit{{ suffix }}-t">
+  <form method="post" action="{{ url_for('buildings.edit_building', building_id=b.id) }}">
+    {{ i.csrf() }}
+    <button class="x" type="button" data-close aria-label="{{ t('otp.close') }}">{{ i.ic("x", 16) }}</button>
+    <div class="ttl"><i>{{ i.ic("door", 20) }}</i><div><h2 id="dlg-edit{{ suffix }}-t">{{ t("manage.edit_title") }}</h2><p>{{ t("manage.edit_text") }}</p></div></div>
+    <label>{{ t("buildings.name") }}<input name="name" value="{{ b.name }}" maxlength="100" required></label>
+    <label>{{ t("manage.address") }}<input name="address" value="{{ b.address or '' }}" maxlength="200" placeholder="{{ t('manage.address_ph') }}"></label>
+    <p style="margin:0;font-size:13px;color:var(--muted)">{{ t("manage.edit_note") }}</p>
+    <div class="bm-btns"><button class="cancel" type="button" data-close>{{ t("manage.cancel") }}</button><button class="button" type="submit">{{ t("manage.save") }}</button></div>
+  </form>
+</dialog>
+<dialog class="bm-dlg danger" id="dlg-del{{ suffix }}" aria-labelledby="dlg-del{{ suffix }}-t">
+  <form method="post" action="{{ url_for('buildings.delete', building_id=b.id) }}" data-code-check="{{ b.code }}">
+    {{ i.csrf() }}
+    <button class="x" type="button" data-close aria-label="{{ t('otp.close') }}">{{ i.ic("x", 16) }}</button>
+    <div class="ttl"><i>{{ i.ic("bell", 20) }}</i><div><h2 id="dlg-del{{ suffix }}-t">{{ t("manage.delete_q")|replace("{name}", b.name) }}</h2><p>{{ t("manage.for_everyone") }}</p></div></div>
+    <ul class="bm-gone">
+      <li>{{ t("manage.gone_people")|replace("{n}", residents|string) }}</li>
+      <li>{{ t("manage.gone_units")|replace("{n}", b.units|length|string) }}</li>
+      <li>{{ t("manage.gone_money") }}</li>
+      <li>{{ t("manage.gone_posts") }}</li>
+      <li>{{ t("manage.gone_code")|replace("{code}", b.code or "") }}</li>
+    </ul>
+    <p class="bm-safe">{{ i.ic("check", 16) }}<span>{{ t("manage.kept")|replace("{days}", "30") }}</span></p>
+    <label class="bm-code">{{ t("manage.type_code") }} <span><b class="c" dir="ltr">{{ b.code }}</b></span>
+      <input name="code" autocomplete="off" spellcheck="false" maxlength="7" placeholder="{{ b.code }}" dir="ltr" aria-describedby="bmch{{ suffix }}" required>
+      <small id="bmch{{ suffix }}">{{ t("manage.code_where") }}</small></label>
+    <div class="bm-btns"><button class="alt" type="button" data-swap="dlg-edit{{ suffix }}">{{ t("manage.fix_instead") }}</button><button class="cancel" type="button" data-close>{{ t("manage.keep") }}</button><button class="del" type="submit">{{ t("manage.delete") }}</button></div>
+  </form>
+</dialog>
+{% endmacro %}

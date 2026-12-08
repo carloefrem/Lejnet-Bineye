@@ -5,8 +5,7 @@ from datetime import date
 
 from flask import Blueprint, Response, abort, g, jsonify, render_template, request
 
-from ..buildings.access import building_required, my_units
-from ..models.building import COMMITTEE_ROLES
+from ..buildings.access import building_required, has_perm, my_units
 from ..validators import clean_period
 from .statement import building_statement
 
@@ -14,15 +13,16 @@ bp = Blueprint("reports", __name__)
 
 
 def can_see_books():
-    """Committee and owners always; a tenant only if the owner of their unit allowed it."""
-    if g.roles & (COMMITTEE_ROLES | {"owner"}):
+    """Roles that see the books, and owners, always; other household members (tenants, family)
+    only if the owner of their unit allowed it."""
+    if has_perm("books") or "owner" in g.roles:
         return True
-    return "tenant" in g.roles and any(u.tenant_can_view_books for u in my_units())
+    return any(u.tenant_can_view_books for u in my_units())
 
 
 def sees_units():
-    # Residents never see other units' balances: only the committee does.
-    return bool(g.roles & COMMITTEE_ROLES)
+    # Residents never see other units' balances: only roles with the "books" permission do.
+    return has_perm("books")
 
 
 def _period():

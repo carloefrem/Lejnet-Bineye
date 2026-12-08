@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
+<head>
+<meta charset="utf-8">
+<title>{{ building.name }} · {{ t("app.name") }}</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@page{size:A4;margin:0}html,body{margin:0;background:#FAF6EE}body{display:grid;place-items:center;min-height:100vh;font-family:"Instrument Sans",system-ui,sans-serif;color:#303830}
+.p{width:170mm;border-radius:10mm;overflow:hidden;background:#fffaf0;box-shadow:0 0 0 1.2mm #c9a25a}
+.h{padding:10mm 0 8mm;background:#304c40;text-align:center;color:#fbf7ee;font:500 15mm/1 Fraunces,Georgia,serif}.h span{color:#d8a77f}
+.b{padding:12mm 14mm 14mm;text-align:center}
+.t{margin:0;font:500 11mm/1.15 Fraunces,Georgia,serif}.ar{margin:3mm 0 0;font:400 10mm/1.2 Amiri,serif;color:#9a5636}
+.n{margin:8mm 0 0;font:500 7mm/1.2 Fraunces,Georgia,serif;color:#304c40}
+.k{margin:10mm 0 2mm;font-size:4mm;letter-spacing:1.2mm;font-weight:600;color:#6f766f}
+.c{margin:0;font:500 26mm/1 Fraunces,Georgia,serif;letter-spacing:2mm;color:#9a5636}
+ol{margin:12mm auto 0;padding:0;max-width:120mm;list-style:none;text-align:start;display:grid;gap:4mm;font-size:5.2mm}
+ol li{display:flex;gap:4mm;align-items:center}ol li i{flex:none;display:grid;place-items:center;width:9mm;height:9mm;border-radius:50%;background:#304c40;color:#fff;font-style:normal;font-weight:600;font-size:4.4mm}
+.f{margin:12mm 0 0;font-size:4mm;color:#6f766f}
+.bar{position:fixed;top:16px;inset-inline-end:16px;display:flex;gap:8px}
+.bar button,.bar a{display:inline-grid;place-items:center;height:44px;padding:0 20px;border-radius:99px;border:0;background:#304c40;color:#fff;font:600 15px system-ui;cursor:pointer;text-decoration:none}
+.bar a{background:#efe8da;color:#303830}
+@media print{.bar{display:none}}
+</style>
+</head>
+<body>
+<div class="bar"><a href="{{ url_for('buildings.overview') }}">{{ t("poster.back") }}</a><button type="button" onclick="print()">{{ t("poster.print") }}</button></div>
+<div class="p"><div class="h">bina<span>Com.</span></div><div class="b">
+  <p class="t">{{ t("poster.join") }}</p><p class="ar" lang="ar" dir="rtl">انضمّوا لبنايتنا</p>
+  <p class="n">{{ building.name }}{% if building.address %} · {{ building.address }}{% endif %}</p>
+  <p class="k">{{ t("share.code_label") }}</p><p class="c" dir="ltr">{{ building.code }}</p>
+  <ol><li><i>1</i>{{ t("poster.step1") }}</li><li><i>2</i>{{ t("poster.step2") }}</li><li><i>3</i>{{ t("poster.step3") }}</li></ol>
+  <p class="f">سوا، البناية أحلى · {{ t("poster.footer") }}</p>
+</div></div>
+</body>
+</html>

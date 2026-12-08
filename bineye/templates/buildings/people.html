@@ -1,0 +1,324 @@
+{% extends "layout.html" %}
+{% import "_icons.html" as i with context %}
+
+{% block title %}{{ t("people.title") }} · {{ building.name }} · {{ t("app.name") }}{% endblock %}
+{% block body_class %}nb{% endblock %}
+
+{% macro avatar(name, id, extra="") -%}
+<span class="av" style="--c:{{ ['#a9603f', '#3f5a4c', '#6f8fa3', '#c9a25a', '#8f523b', '#5f8a49', '#7a5a46'][id % 7] }}{{ extra }}">{{ (name.split()[:2]|map("first")|join)|upper }}</span>
+{%- endmacro %}
+{% macro role_chip_class(key) %}{{ key if key in ("admin", "treasurer", "committee", "owner", "tenant") else "custom" }}{% endmacro %}
+
+{% block content %}
+{% set can_people = has_perm("people") %}
+{% set can_roles = has_perm("roles") %}
+{% set i_am_admin = "admin" in g.roles %}
+<header class="nb-head">
+  <p class="kick"><span lang="ar" dir="rtl">الجيران</span><i></i>{{ building.name }}</p>
+  <h1>{{ t("people.h1")|safe }}</h1>
+  <p>{% if building.address %}{{ building.address }} · {% endif %}{{ t("people.units_n")|replace("{n}", building.units|length|string) }} · {{ t("people.you_decide") if i_am_admin else t("people.you_help") }}</p>
+</header>
+
+<div class="nb-grid">
+<div class="nb-col">
+
+  {% if can_people %}
+  <section class="nb-p" id="p-req" aria-labelledby="p-req-t">
+    <h2 id="p-req-t">{{ i.ic("bell", 20) }} {{ t("people.requests") }}{% if requests %} <span class="n">{{ requests|length }}</span>{% endif %}</h2>
+    <p class="d">{{ t("people.requests_text") }}</p>
+    <div class="nb-req">
+      {% for req in requests %}
+      <form class="nb-r" method="post" action="{{ url_for('people.approve', request_id=req.id) }}">
+        {{ i.csrf() }}
+        {{ avatar(req.user.name, req.user.id) }}
+        <div>
+          <b>{{ req.user.name }}</b><small><span dir="ltr">{{ pretty_phone(req.user.phone) }}</span> · {{ req.created_at.strftime("%d/%m %H:%M") }}</small>
+          <span class="claim">{{ t("people.says")|replace("{role}", role_name(req.role))|replace("{apt}", req.apt or "–") }}</span>
+          {% if req.user.phone in invite_phones %}{% set inv = invite_phones[req.user.phone] %}
+            <p class="clash info">{{ i.ic("wa", 14) }}<span>{{ t("people.already_invited") }}{% if inv.unit %} ({{ inv.unit.label }}){% endif %}</span></p>
+          {% endif %}
+          {% if building.units %}
+          <label class="apt-pick">{{ t("people.apartment") }}
+            <select name="unit_id">
+              <option value="">–</option>
+              {% for u in building.units %}<option value="{{ u.id }}"{% if u.id == req.unit_id %} selected{% endif %}>{{ u.label }}</option>{% endfor %}
+            </select>
+          </label>
+          {% if req.unit_label and not req.unit_id %}<p class="clash">{{ i.ic("bell", 14) }}<span>{{ t("people.typed_apt")|replace("{apt}", req.unit_label) }}</span></p>{% endif %}
+          {% endif %}
+        </div>
+        <div class="act">
+          <label class="visually-hidden" for="rr{{ req.id }}">{{ t("buildings.role") }}</label>
+          <select id="rr{{ req.id }}" name="role">
+            {% for r in building.roles if (not r.locked or i_am_admin) %}<option value="{{ r.key }}"{% if r.key == req.role %} selected{% endif %}>{{ role_name(r.key) }}</option>{% endfor %}
+          </select>
+          <button class="btn-ok" type="submit">{{ i.ic("check", 16) }} {{ t("people.let_in_btn") }}</button>
+          <button class="btn-no" type="submit" formaction="{{ url_for('people.decline', request_id=req.id) }}" formnovalidate aria-label="{{ t('people.decline') }}" title="{{ t('people.decline') }}">{{ i.ic("x", 16) }}</button>
+        </div>
+      </form>
+      {% else %}
+      <p class="nb-empty">{{ t("people.no_requests") }}</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="nb-p" id="p-apt" aria-labelledby="p-apt-t">
+    <h2 id="p-apt-t">{{ t("people.apartments") }}</h2>
+    <p class="d">{{ t("people.apartments_text") }}</p>
+    {% if building.units %}
+    <div class="ap-grid">
+      {% for floor, units in floors_of(building.units) %}
+      <div class="ap-floor"><small>{{ floor_label(floor) }}</small><div class="ap-row">
+        {% for u in units %}
+          {% set occ = occupants.get(u.id, []) %}
+          {% set roles_here = [] %}
+          {% for p in occ %}{% for m in p.memberships if m.unit_id == u.id %}{% set _ = roles_here.append(m.role) %}{% endfor %}{% endfor %}
+          {% set bad = "owner" in roles_here and "tenant" in roles_here %}
+          {% if occ %}
+            <a class="ap{% if bad %} bad{% endif %}" href="#person-{{ occ[0].user.id }}" title="{{ occ|map(attribute='user.name')|join(', ') }}">
+              <b>{{ u.label }}{% if occ|length > 1 %} <span class="hh">{{ i.ic("users", 12) }} {{ occ|length }}</span>{% endif %}</b>
+              <small>{% for p in occ %}{{ p.user.name.split()[0] }}{% if "tenant" in p.roles %} ({{ role_name("tenant")|lower }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</small>
+            </a>
+          {% elif can_people %}
+            <a class="ap empty" href="{{ url_for('people.page', apt=u.id) }}#p-new"><b>{{ u.label }}</b><small>{{ t("people.nobody") }}</small></a>
+          {% else %}
+            <span class="ap empty"><b>{{ u.label }}</b><small>{{ t("people.nobody") }}</small></span>
+          {% endif %}
+        {% endfor %}
+      </div></div>
+      {% endfor %}
+    </div>
+    <div class="ap-key"><span><i class="k-ok"></i>{{ t("people.key_ok") }}</span><span><i class="k-empty"></i>{{ t("people.key_empty") }}</span><span><i class="k-bad"></i>{{ t("people.key_bad") }}</span></div>
+    {% else %}
+    <p class="ap-none">{{ t("people.no_units") }}</p>
+    {% endif %}
+    {% if can_people %}
+    <details class="nb-addunit"{% if not building.units %} open{% endif %}>
+      <summary class="rl-new">{{ i.ic("plus", 15) }} {{ t("units.add") }}</summary>
+      <form method="post" action="{{ url_for('buildings.add_unit') }}" class="grid-form ug-form">
+        {{ i.csrf() }}
+        <input type="hidden" name="back" value="people">
+        <div class="field"><label for="u-label">{{ t("buildings.unit") }}</label><input id="u-label" name="label" required maxlength="20" placeholder="3B"></div>
+        <div class="field"><label for="u-floor">{{ t("buildings.floor") }}</label><input id="u-floor" name="floor" type="number" min="-5" max="99" placeholder="{{ t('units.floor_eg') }}"></div>
+        <div class="field"><label for="u-kind">{{ t("buildings.kind") }}</label><select id="u-kind" name="kind"><option value="apartment">{{ t("unit_kind.apartment") }}</option><option value="shop">{{ t("unit_kind.shop") }}</option></select></div>
+        <input type="hidden" name="amperes" value="5">
+        <button class="button" type="submit">{{ t("buildings.add_unit") }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+
+  <section class="nb-p" id="p-mem" aria-labelledby="p-mem-t">
+    <h2 id="p-mem-t">{{ t("people.residents") }}</h2>
+    <p class="d">{{ t("people.residents_text") }}</p>
+    {% if admins < 2 and i_am_admin %}
+      <div class="nb-warn">{{ i.ic("key", 20) }}<span><b>{{ t("people.only_admin") }}</b> {{ t("people.only_admin_text") }}</span></div>
+    {% endif %}
+    <div class="table-wrap">
+      <table class="nb-t">
+        <thead><tr><th scope="col">{{ t("people.neighbour") }}</th><th scope="col">{{ t("people.apt") }}</th><th scope="col">{{ t("people.roles") }}</th></tr></thead>
+        <tbody>
+          {% for p in people %}
+          {% set u = p.user %}
+          {% set lives = p.roles|select("in", household)|list %}
+          <tr id="person-{{ u.id }}">
+            <td><div class="who">{{ avatar(u.name, u.id) }}<span><b>{{ u.name }}{% if u.id == g.user.id %} <small style="display:inline">({{ t("people.you") }})</small>{% endif %}</b><small dir="ltr">{{ pretty_phone(u.phone) }}</small></span></div></td>
+            <td>
+              {% if lives and can_people %}
+                <form method="post" action="{{ url_for('people.move', user_id=u.id) }}" class="inline" data-auto-submit>
+                  {{ i.csrf() }}
+                  <label class="visually-hidden" for="pa{{ u.id }}">{{ t("people.apt_of")|replace("{name}", u.name) }}</label>
+                  <select class="apt" id="pa{{ u.id }}" name="unit_id">
+                    {% if not p.unit %}<option value="">–</option>{% endif %}
+                    {% for unit in building.units %}<option value="{{ unit.id }}"{% if p.unit and p.unit.id == unit.id %} selected{% endif %}>{{ unit.label }}</option>{% endfor %}
+                  </select>
+                  <button class="mini" type="submit">{{ t("people.move") }}</button>
+                </form>
+              {% elif lives %}
+                {{ p.unit.label if p.unit else "–" }}
+              {% else %}
+                <span style="color:var(--muted)" title="{{ t('people.no_apt_title') }}">–</span>
+              {% endif %}
+            </td>
+            <td class="r"><div class="roles">
+              {% for r in p.roles %}
+                {% if can_roles and p.roles|length > 1 and (r != "admin" or i_am_admin) %}
+                <form method="post" action="{{ url_for('people.take_role', user_id=u.id, role_key=r) }}" class="role {{ role_chip_class(r) }}">
+                  {{ i.csrf() }}{{ role_name(r) }}<button type="submit" aria-label="{{ t('people.remove_role')|replace('{role}', role_name(r))|replace('{name}', u.name) }}">{{ i.ic("x", 12) }}</button>
+                </form>
+                {% else %}
+                <span class="role {{ role_chip_class(r) }} solo">{{ role_name(r) }}</span>
+                {% endif %}
+              {% endfor %}
+              {% if can_roles %}
+                {% set more = building.roles|rejectattr("lives_in_unit")|rejectattr("key", "in", p.roles)|list %}
+                {% if more %}
+                <form method="post" action="{{ url_for('people.give_role', user_id=u.id) }}" class="inline" data-auto-submit>
+                  {{ i.csrf() }}
+                  <select class="add-role" name="role" aria-label="{{ t('people.give_role')|replace('{name}', u.name) }}">
+                    <option value="">+ {{ t("people.role") }}</option>
+                    {% for r in more if (not r.locked or i_am_admin) %}<option value="{{ r.key }}"{% if r.key == "admin" %} data-confirm="{{ t('people.confirm_admin')|replace('{name}', u.name) }}"{% endif %}>{{ role_name(r.key) }}</option>{% endfor %}
+                  </select>
+                  <button class="mini" type="submit">{{ t("people.give") }}</button>
+                </form>
+                {% endif %}
+              {% endif %}
+              {% if can_people and u.id != g.user.id and ("admin" not in p.roles or i_am_admin) %}
+                <form method="post" action="{{ url_for('people.remove_person', user_id=u.id) }}" class="inline" data-confirm="{{ t('people.confirm_remove')|replace('{name}', u.name)|replace('{building}', building.name) }}">
+                  {{ i.csrf() }}<button class="add-role" type="submit">{{ t("people.remove") }}</button>
+                </form>
+              {% endif %}
+            </div></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {% if can_people %}
+  <section class="nb-p" id="p-inv" aria-labelledby="p-inv-t">
+    <h2 id="p-inv-t">{{ t("people.invites") }}{% if invites %} <span class="n" style="background:#c9a25a">{{ invites|length }}</span>{% endif %}</h2>
+    <p class="d">{{ t("people.invites_text") }}</p>
+    <div class="nb-inv">
+      {% for inv in invites %}
+      <div class="nb-i">
+        <span class="av">{{ ((inv.name or "?").split()[:2]|map("first")|join)|upper }}</span>
+        <div><b>{{ inv.name or pretty_phone(inv.phone) }}</b><small>{{ role_name(inv.role) }}{% if inv.unit %} · {{ inv.unit.label }}{% endif %} · <span dir="ltr">{{ pretty_phone(inv.phone) }}</span> · {{ t("people.until")|replace("{date}", inv.expires_at.strftime("%d/%m")) }}</small></div>
+        <div class="act">
+          <form method="post" action="{{ url_for('people.resend_invite', invite_id=inv.id) }}">{{ i.csrf() }}<button class="mini" type="submit">{{ i.ic("wa", 15) }} {{ t("people.new_link") }}</button></form>
+          <form method="post" action="{{ url_for('people.cancel_invite', invite_id=inv.id) }}">{{ i.csrf() }}<button class="btn-no" type="submit" aria-label="{{ t('people.cancel_invite') }}" title="{{ t('people.cancel_invite') }}" style="width:34px;height:34px">{{ i.ic("x", 14) }}</button></form>
+        </div>
+      </div>
+      {% else %}
+      <p class="nb-empty">{{ t("people.no_invites") }}</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<div class="nb-col">
+  {% if can_people %}
+  <section class="nb-p" id="p-new" aria-labelledby="p-new-t">
+    <h2 id="p-new-t">{{ i.ic("plus", 20) }} {{ t("people.add") }}</h2>
+    <p class="d">{{ t("people.add_text") }}</p>
+    <form class="nb-f" method="post" action="{{ url_for('people.add') }}" id="add-form">
+      {{ i.csrf() }}
+      <div class="two">
+        <div><label for="iN">{{ t("auth.name") }}</label><input id="iN" name="name" maxlength="80" placeholder="Fadi Karam" autocomplete="off"></div>
+        <div><label for="iP">{{ t("auth.phone") }}</label><input id="iP" name="phone" type="tel" placeholder="03 123 456" autocomplete="off" required dir="ltr"></div>
+      </div>
+      <div class="two">
+        <div><label for="iA">{{ t("people.apartment") }}</label>
+          <select id="iA" name="unit_id"><option value="">{{ t("people.no_apt") }}</option>
+            {% for u in building.units %}<option value="{{ u.id }}"{% if u.id == pick_unit %} selected{% endif %}>{{ u.label }}</option>{% endfor %}
+          </select></div>
+        <div><label for="iR">{{ t("buildings.role") }}</label>
+          <select id="iR" name="role">
+            {% for r in building.roles if (not r.locked or i_am_admin) %}<option value="{{ r.key }}"{% if r.key == "owner" %} selected{% endif %}>{{ role_name(r.key) }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <p class="rd" id="iD"></p><div class="iW" aria-live="polite"></div>
+      <button class="button" type="submit">{{ i.ic("plus") }} {{ t("people.add_btn") }}</button>
+    </form>
+    {% if added %}
+    <div class="nb-done" role="status">
+      {% set who = added.name.split()[0] if added.name else "" %}
+      {% if added["in"] %}
+        <b>{{ t("people.added_in")|replace("{name}", added.name)|replace("{role}", role_name(added.role)|lower) }}{% if added.apt %} {{ t("people.of_apt")|replace("{apt}", added.apt) }}{% endif %}</b>
+        <small style="color:var(--ink2)">{{ t("people.added_in_text") }}</small>
+      {% else %}
+        <b>{% if added.resent %}{{ t("people.new_link_ready") }}{% else %}{{ t("people.invite_ready")|replace("{role}", role_name(added.role)|lower) }}{% if added.apt %} {{ t("people.of_apt")|replace("{apt}", added.apt) }}{% endif %}{% endif %}</b>
+        <small style="color:var(--ink2)">{{ t("people.invite_ready_text")|replace("{phone}", pretty_phone(added.phone)) }}</small>
+        <div class="nb-link"><span dir="ltr">{{ added.link }}</span><button class="mini" type="button" data-copy="{{ added.link }}" data-copied="{{ t('share.copied') }}">{{ i.ic("copy", 14) }} {{ t("share.copy") }}</button></div>
+        {% set wa_text = t("people.wa_invite")|replace("{name}", (" " ~ who) if who else "")|replace("{building}", building.name)|replace("{link}", added.link) %}
+        <a class="wa" target="_blank" rel="noopener" href="https://wa.me/{{ wa_number(added.phone) }}?text={{ wa_text|urlencode }}">{{ i.ic("wa", 20) }} {{ t("people.send_wa") }}</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="nb-p" id="p-code" aria-labelledby="p-code-t">
+    <h2 id="p-code-t">{{ t("share.code_label_title") }}</h2>
+    <p class="d">{{ t("people.code_text")|safe }}</p>
+    {% set code_text = t("share.code_text")|replace("{name}", building.name)|replace("{site}", request.host_url)|replace("{code}", building.code or "") %}
+    <div class="nb-code{% if not building.join_by_code %} off{% endif %}">
+      <small>{{ t("share.code_label") }}</small><span class="c" dir="ltr">{{ building.code }}</span>
+      <div class="row">
+        <button class="mini" type="button" data-copy="{{ building.code }}" data-copied="{{ t('share.copied') }}">{{ i.ic("copy", 15) }} {{ t("share.copy") }}</button>
+        <a class="mini" target="_blank" rel="noopener" href="https://wa.me/?text={{ code_text|urlencode }}">{{ i.ic("wa", 15) }} {{ t("share.share") }}</a>
+        <a class="mini" target="_blank" rel="noopener" href="{{ url_for('buildings.poster') }}">{{ t("share.print_short") }}</a>
+        <form method="post" action="{{ url_for('people.new_building_code') }}" data-confirm="{{ t('people.confirm_new_code') }}">{{ i.csrf() }}<button class="mini" type="submit">{{ t("people.new_code") }}</button></form>
+      </div>
+    </div>
+    <form method="post" action="{{ url_for('people.toggle_code') }}" class="tg-form">
+      {{ i.csrf() }}
+      <input type="hidden" name="on" value="{{ '0' if building.join_by_code else '1' }}">
+      <label class="tg"><input type="checkbox" data-submit-on-change{% if building.join_by_code %} checked{% endif %}><span><b>{{ t("people.code_is_on") if building.join_by_code else t("people.code_is_off") }}</b> {{ t("people.code_toggle_text") }}</span></label>
+      <noscript><button class="mini" type="submit">{{ t("people.code_turn_off") if building.join_by_code else t("people.code_turn_on") }}</button></noscript>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if can_roles %}
+  <section class="nb-p" id="p-roles" aria-labelledby="p-roles-t">
+    <h2 id="p-roles-t">{{ i.ic("key", 20) }} {{ t("roles.title") }}</h2>
+    <p class="d">{{ t("roles.text") }}</p>
+    <div class="rl-list">
+      {% for r in building.roles %}
+      {% set n = role_count.get(r.key, 0) %}
+      {% if r.locked %}
+      <div class="rl">
+        <div class="rl-top"><span class="role {{ role_chip_class(r.key) }} solo">{{ role_name(r.key) }}</span>
+          <span class="who"><span class="tags"><span class="tag">{{ t("roles.people_n")|replace("{n}", n|string) }}</span></span><small>{{ t("roles.admin_summary") }}</small></span>
+          <span class="lock">{{ t("roles.always_on") }}</span></div>
+      </div>
+      {% else %}
+      <details class="rl"{% if open_role == r.key %} open{% endif %}>
+        <summary class="rl-top"><span class="role {{ role_chip_class(r.key) }} solo">{{ role_name(r.key) }}</span>
+          <span class="who"><span class="tags"><span class="tag">{{ t("roles.people_n")|replace("{n}", n|string) }}</span>{% if r.lives_in_unit %}<span class="tag h">{{ t("roles.household") }}</span>{% endif %}</span><small>{{ data.info[r.key] }}</small></span>
+          <span class="ed">{{ t("roles.edit") }}</span></summary>
+        <div class="rl-ed">
+          <form method="post" action="{{ url_for('people.edit_role', role_key=r.key) }}">
+            {{ i.csrf() }}
+            <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label class="f">{{ t("roles.name") }}<input type="text" name="name" value="{{ r.name }}" maxlength="40" required></label>
+              <label class="f">{{ t("roles.name_ar") }}<input type="text" name="name_ar" value="{{ r.name_ar or '' }}" maxlength="40" dir="rtl" lang="ar"></label>
+            </div>
+            <label class="apt"><input type="checkbox" name="lives_in_unit" value="1"{% if r.lives_in_unit %} checked{% endif %}><span><b>{{ t("roles.lives") }}</b> {{ t("roles.lives_text") }}</span></label>
+            <fieldset class="rl-perms"><legend>{{ t("roles.can") }}</legend>
+              {% for p in perms %}<label><input type="checkbox" name="perms" value="{{ p }}"{% if p in r.perms %} checked{% endif %}>{{ t("perm." ~ p) }}</label>{% endfor %}
+            </fieldset>
+            <div class="rl-btns"><button class="button" type="submit">{{ t("roles.save") }}</button>
+              <button class="del" type="submit" formaction="{{ url_for('people.delete_role', role_key=r.key) }}" formnovalidate>{{ t("roles.delete") }}</button></div>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+      {% endfor %}
+    </div>
+    <form method="post" action="{{ url_for('people.create_role') }}">
+      {{ i.csrf() }}
+      <button class="rl-new" type="submit">{{ i.ic("plus", 15) }} {{ t("roles.new") }}</button>
+      {% if suggestions %}
+      <div class="rl-sug"><small>{{ t("roles.suggestions") }}</small><div class="rl-chips">
+        {% for s in suggestions %}<button type="submit" name="suggestion" value="{{ s.key }}">+ {{ s.name_ar if lang == "ar" else s.name }}{% if lang != "ar" %}<small lang="ar">{{ s.name_ar }}</small>{% endif %}</button>{% endfor %}
+      </div></div>
+      {% endif %}
+    </form>
+  </section>
+  {% endif %}
+</div>
+</div>
+<script type="application/json" id="people-data">{{ {
+  "data": data, "household": household|list,
+  "first": t("people.hint_first"), "joins": t("people.hint_joins"), "household_bills": t("people.hint_note")
+}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/buildings.js') }}"></script>
+<script src="{{ url_for('static', filename='js/people.js') }}"></script>
+{% endblock %}

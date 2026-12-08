@@ -5,7 +5,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from flask import Response, abort, flash, g, redirect, render_template, request, url_for
 from sqlalchemy import func
 
-from ..buildings.access import building_required, my_units, role_required
+from ..buildings.access import building_required, has_perm, my_units, perm_required
 from ..extensions import db
 from ..i18n import t
 from ..models import Membership, Payment, Unit
@@ -15,7 +15,7 @@ from ..validators import (check_proof, clean_choice, clean_date, clean_int, clea
 from . import bp
 from .balances import unit_history, unit_totals
 
-MANAGERS = ("admin", "treasurer")
+MANAGERS = ("fees",)
 CURRENCY_FOR_METHOD = {"cash_usd": "USD", "cash_lbp": "LBP"}
 
 
@@ -26,7 +26,7 @@ def to_usd(amount, currency, rate):
 
 
 @bp.route("/payments", methods=["GET", "POST"])
-@role_required(*MANAGERS)
+@perm_required(*MANAGERS)
 def payments():
     form = {"unit_id": "", "currency": "USD", "amount": "", "rate_lbp": "", "method": "cash_usd",
             "reference": "", "note": "", "paid_on": date.today().isoformat()}
@@ -77,7 +77,7 @@ def _payment_for_viewer(payment_id):
     payment = db.session.get(Payment, payment_id)
     if payment is None or payment.building_id != g.building.id:
         abort(404)
-    if g.roles & set(MANAGERS):
+    if has_perm(*MANAGERS):
         return payment
     if not Membership.query.filter_by(user_id=g.user.id, unit_id=payment.unit_id).first():
         abort(403)

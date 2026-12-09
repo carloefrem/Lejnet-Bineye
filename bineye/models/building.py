@@ -156,6 +156,8 @@ class Unit(db.Model):
     amperes = db.Column(db.Integer, nullable=False, default=0)   # generator subscription (5A, 10A, ...)
     # Set by the unit's owner: may the tenant see the building's books?
     tenant_can_view_books = db.Column(db.Boolean, nullable=False, default=False)
+    # Is someone living there? Empty units are left out when the monthly bills are split.
+    occupied = db.Column(db.Boolean, nullable=False, default=True, server_default=db.true())
 
     building = db.relationship("Building", back_populates="units")
     memberships = db.relationship("Membership", back_populates="unit")

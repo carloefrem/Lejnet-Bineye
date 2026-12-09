@@ -69,6 +69,7 @@ def test_owner_controls_tenant_books(client):
     add_member(client, "03123456", "owner", unit.id)          # Rita owns 2B too
     client.post(f"/building/units/{unit.id}/tenant-books", data={"allow": "1"})
     assert Unit.query.one().tenant_can_view_books is True
+    assert "tenant-books" not in client.get("/building").get_data(as_text=True)   # no "Change" on the unit cards
 
 
 def test_switcher_only_to_own_buildings(client):

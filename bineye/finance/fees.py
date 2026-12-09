@@ -12,6 +12,7 @@ from ..models.billing import CHARGE_KINDS, FEE_CATEGORIES, SPLIT_METHODS
 from ..validators import clean_choice, clean_date, clean_int, clean_money, clean_period, clean_text
 from . import bp
 from .billing import due_date_for, generate_month, split_amounts
+from ..rooms import month_calendar
 
 MANAGERS = ("fees",)          # the permission that sets fees and records payments
 
@@ -90,8 +91,9 @@ def charges():
                     | (Charge.period.is_(None) & Charge.due_date.between(first, last)))
             .join(Unit).order_by(Unit.label, Charge.id).all())
     total = sum((c.amount_usd for c in rows), 0)
+    shown = date(int(period[:4]), int(period[5:7]), 1)
     return render_template("finance/charges.html", charges=rows, period=period, total=total,
-                           kinds=[k for k in CHARGE_KINDS if k != "monthly"],
+                           cal=month_calendar(shown), kinds=[k for k in CHARGE_KINDS if k != "monthly"],
                            can_manage=has_perm(*MANAGERS), today=date.today().isoformat())
 
 

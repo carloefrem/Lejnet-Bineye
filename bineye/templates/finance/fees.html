@@ -1,93 +1,127 @@
 {% extends "layout.html" %}
 {% import "_macros.html" as m with context %}
+{% import "rooms/_ui.html" as ui with context %}
 
 {% block title %}{{ t("fees.title") }} · {{ t("app.name") }}{% endblock %}
+{% block main_class %}container rm-wrap{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <h1>{{ t("fees.title") }}</h1>
-  <a class="button-secondary" href="{{ url_for('finance.charges') }}">{{ t("charges.title") }}</a>
-</div>
-<p class="hint">{{ t("fees.intro") }}</p>
-
-<section class="panel" aria-labelledby="list-title">
-  <h2 id="list-title">{{ t("fees.list") }}</h2>
-  {% if templates %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr>
-        <th scope="col">{{ t("fees.name") }}</th>
-        <th scope="col">{{ t("fees.category") }}</th>
-        <th scope="col">{{ t("fees.split") }}</th>
-        <th scope="col" class="num">{{ t("fees.amount") }}</th>
-        <th scope="col">{{ t("fees.due_day") }}</th>
-        <th scope="col">{{ t("fees.status") }}</th>
-      </tr></thead>
-      <tbody>
-        {% for f in templates %}
-        <tr{% if not f.active %} class="muted-row"{% endif %}>
-          <th scope="row">{{ f.name }}</th>
-          <td>{{ t("fee_cat." ~ f.category) }}</td>
-          <td>{{ t("split." ~ f.split) }}</td>
-          <td class="num" dir="ltr">${{ "%.2f"|format(f.amount_usd) }}{% if f.split == "ampere" %} / A{% endif %}</td>
-          <td>{{ f.due_day }}</td>
-          <td>
-            <form method="post" action="{{ url_for('finance.toggle_fee', fee_id=f.id) }}" class="row-form">
-              {{ m.csrf() }}
-              <span>{{ t("fees.active") if f.active else t("fees.paused") }}</span>
-              <button class="button-secondary" type="submit">{{ t("fees.pause") if f.active else t("fees.resume") }}</button>
-            </form>
-          </td>
-        </tr>
+<div class="rm-room">
+  {# ---- The building's mailboxes in the entrance: one per apartment. While a new fee is typed,
+       each box gets an envelope with what that apartment will pay. ---- #}
+  <figure class="rm-scene rm-mbx" aria-label="{{ t('rooms.mailboxes_label') }}">
+    <div class="mb-wall">
+      <p class="mb-plate"><b>{{ g.building.name }}</b><span lang="ar" dir="rtl">صناديق البريد</span></p>
+      <div class="mb-cab" id="mb-cab">
+        {% for floor, units in floors_of(g.building.units) %}
+        <div class="mb-row" style="--n: {{ units|length }}">
+          {% for u in units %}
+          <div class="mb-box" data-unit="{{ u.label }}">
+            <span class="slot" aria-hidden="true"></span>
+            <span class="env" aria-hidden="true"><b data-amt></b></span>
+            <span class="tag"><b>{{ u.label }}</b><small dir="ltr">{{ u.amperes }}A</small></span>
+            <span class="lock" aria-hidden="true"></span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="mb-none">{{ t("people.no_units") }}</p>
         {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-    <p>{{ t("fees.none") }}</p>
-  {% endif %}
-</section>
+      </div>
+      <p class="mb-total" id="mb-total" aria-live="polite" data-idle="{{ t('rooms.mail_idle') }}" data-sum="{{ t('rooms.mail_total') }}">{{ t("rooms.mail_idle") }}</p>
+    </div>
+  </figure>
 
-<section class="panel" aria-labelledby="new-fee-title">
-  <h2 id="new-fee-title">{{ t("fees.new") }}</h2>
-  <form method="post" class="grid-form" id="fee-form" data-preview-url="{{ url_for('finance.fee_preview') }}">
-    {{ m.csrf() }}
-    {{ m.field("name", t("fees.name"), form.name, errors=errors, attrs='maxlength="80" placeholder="Moteur"') }}
-    <div class="field">
-      <label for="category">{{ t("fees.category") }}</label>
-      <select id="category" name="category">
-        {% for c in categories %}<option value="{{ c }}" {% if c == form.category %}selected{% endif %}>{{ t("fee_cat." ~ c) }}</option>{% endfor %}
-      </select>
+  <div class="rm-main">
+    {{ ui.sections("fees") }}
+    {{ ui.kick("الاشتراكات", g.building.name ~ " · " ~ t("rooms.kick_fees")) }}
+    <div class="rm-head">
+      {{ ui.title(t("rooms.fees_a"), t("rooms.fees_b")) }}
+      <a class="button-secondary" href="{{ url_for('finance.charges') }}">{{ t("charges.title") }}</a>
     </div>
-    <div class="field">
-      <label for="split">{{ t("fees.split") }}</label>
-      <select id="split" name="split">
-        {% for s in splits %}<option value="{{ s }}" {% if s == form.split %}selected{% endif %}>{{ t("split." ~ s) }}</option>{% endfor %}
-      </select>
-    </div>
-    <div class="field{% if errors.get('amount_usd') %} has-error{% endif %}">
-      <label for="amount_usd" id="amount-label"
-             data-equal="{{ t('fees.amount_total') }}" data-fixed="{{ t('fees.amount_unit') }}"
-             data-ampere="{{ t('fees.amount_ampere') }}">{{ t("fees.amount_total") }}</label>
-      <input id="amount_usd" name="amount_usd" inputmode="decimal" required value="{{ form.amount_usd }}" dir="ltr"
-             {% if errors.get('amount_usd') %}aria-invalid="true" aria-describedby="amount-error"{% endif %}>
-      {% if errors.get("amount_usd") %}<p class="field-error" id="amount-error">{{ t(errors.amount_usd) }}</p>{% endif %}
-    </div>
-    {{ m.field("due_day", t("fees.due_day"), form.due_day, type="number", errors=errors, attrs='min="1" max="28"') }}
-    <button class="button" type="submit">{{ t("fees.save") }}</button>
-  </form>
+    <p class="rm-lead">{{ t("fees.intro") }}</p>
 
-  <div id="fee-preview" class="preview" aria-live="polite" hidden>
-    <h3>{{ t("fees.preview") }} ({{ unit_count }} {{ t("buildings.units")|lower }})</h3>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th scope="col">{{ t("buildings.unit") }}</th><th scope="col">{{ t("buildings.amperes") }}</th><th scope="col" class="num">USD</th></tr></thead>
-        <tbody></tbody>
-        <tfoot><tr><th scope="row" colspan="2">{{ t("fees.total") }}</th><td class="num" dir="ltr"></td></tr></tfoot>
-      </table>
-    </div>
+    <section aria-labelledby="list-title" class="fe-list">
+      <h2 id="list-title" class="rm-h2">{{ t("fees.list") }}</h2>
+      {% if templates %}
+      <ul class="fe-cards">
+        {% for f in templates %}
+        <li class="fe-card{% if not f.active %} paused{% endif %}">
+          <span class="fe-ic cat-{{ f.category }}" aria-hidden="true"></span>
+          <span class="what">
+            <b>{{ f.name }}</b>
+            <small>{{ t("fee_cat." ~ f.category) }} · {{ t("split." ~ f.split) }} · {{ t("fees.due_day") }} {{ f.due_day }}</small>
+          </span>
+          <span class="amt" dir="ltr">${{ "%.2f"|format(f.amount_usd) }}{% if f.split == "ampere" %}<small> / A</small>{% endif %}</span>
+          <form method="post" action="{{ url_for('finance.toggle_fee', fee_id=f.id) }}" class="fe-toggle">
+            {{ m.csrf() }}
+            <span class="rm-chip {{ 'ok' if f.active else 'due' }}">{{ t("fees.active") if f.active else t("fees.paused") }}</span>
+            <button class="button-secondary" type="submit">{{ t("fees.pause") if f.active else t("fees.resume") }}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+        <p>{{ t("fees.none") }}</p>
+      {% endif %}
+    </section>
+
+    <section class="rm-card fe-new" aria-labelledby="new-fee-title">
+      <h2 id="new-fee-title" class="rm-h2">{{ t("fees.new") }}</h2>
+      <form method="post" class="fe-form" id="fee-form" data-preview-url="{{ url_for('finance.fee_preview') }}">
+        {{ m.csrf() }}
+        <div class="fe-step">
+          <span class="n" aria-hidden="true">1</span>
+          <div class="pb-row">
+            {{ m.field("name", t("fees.name"), form.name, errors=errors, attrs='maxlength="80" placeholder="Moteur"') }}
+            <div class="field">
+              <label for="category">{{ t("fees.category") }}</label>
+              <select id="category" name="category">
+                {% for c in categories %}<option value="{{ c }}" {% if c == form.category %}selected{% endif %}>{{ t("fee_cat." ~ c) }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="fe-step">
+          <span class="n" aria-hidden="true">2</span>
+          <fieldset class="pb-seg-wrap{% if errors.get('split') %} has-error{% endif %}">
+            <legend class="rm-label">{{ t("fees.split") }}</legend>
+            <div class="pb-seg">
+              {% for s in splits %}<label><input type="radio" name="split" value="{{ s }}" {% if s == form.split %}checked{% endif %}><span>{{ t("split." ~ s) }}</span></label>{% endfor %}
+            </div>
+            {% if errors.get("split") %}<p class="field-error">{{ t(errors.split) }}</p>{% endif %}
+          </fieldset>
+        </div>
+        <div class="fe-step">
+          <span class="n" aria-hidden="true">3</span>
+          <div class="pb-row">
+            <div class="field{% if errors.get('amount_usd') %} has-error{% endif %}">
+              <label for="amount_usd" id="amount-label"
+                     data-equal="{{ t('fees.amount_total') }}" data-fixed="{{ t('fees.amount_unit') }}"
+                     data-ampere="{{ t('fees.amount_ampere') }}">{{ t("fees.amount_total") }}</label>
+              <input id="amount_usd" name="amount_usd" inputmode="decimal" required value="{{ form.amount_usd }}" dir="ltr" placeholder="0.00"
+                     {% if errors.get('amount_usd') %}aria-invalid="true" aria-describedby="amount-error"{% endif %}>
+              {% if errors.get("amount_usd") %}<p class="field-error" id="amount-error">{{ t(errors.amount_usd) }}</p>{% endif %}
+            </div>
+            {{ m.field("due_day", t("fees.due_day"), form.due_day, type="number", errors=errors, attrs='min="1" max="28"') }}
+          </div>
+        </div>
+        <button class="button" type="submit">{{ t("fees.save") }}</button>
+      </form>
+
+      <div id="fee-preview" class="preview fe-preview" aria-live="polite" hidden>
+        <h3>{{ t("fees.preview") }} ({{ unit_count }} {{ t("buildings.units")|lower }})</h3>
+        <div class="table-wrap">
+          <table class="rm-t">
+            <thead><tr><th scope="col">{{ t("buildings.unit") }}</th><th scope="col">{{ t("buildings.amperes") }}</th><th scope="col" class="num">USD</th></tr></thead>
+            <tbody></tbody>
+            <tfoot><tr><th scope="row" colspan="2">{{ t("fees.total") }}</th><td class="num" dir="ltr"></td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
-</section>
+</div>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/fees.js') }}"></script>{% endblock %}

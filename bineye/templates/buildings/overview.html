@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% import "_icons.html" as i with context %}
+{% import "rooms/_ui.html" as ui with context %}
 
 {% block title %}{{ building.name }} · {{ t("app.name") }}{% endblock %}
 
@@ -29,21 +30,7 @@
   </div>
   {% if building.address %}<p class="hint">{{ building.address }}</p>{% endif %}
 
-  <nav class="quick-links" aria-label="{{ t('buildings.manage') }}">
-    <a class="button-secondary" href="{{ url_for('finance.my_balance') }}">{{ t("balance.title") }}</a>
-    <a class="button-secondary" href="{{ url_for('reports.statement') }}">{{ t("statement.title") }}</a>
-    <a class="button-secondary" href="{{ url_for('announcements.index') }}">{{ t("announcements.title") }}</a>
-    {% if has_perm("fees") %}
-      <a class="button-secondary" href="{{ url_for('finance.payments') }}">{{ t("payments.title") }}</a>
-      <a class="button-secondary" href="{{ url_for('finance.fees') }}">{{ t("fees.title") }}</a>
-    {% endif %}
-    {% if has_perm("fees", "books") %}
-      <a class="button-secondary" href="{{ url_for('finance.charges') }}">{{ t("charges.title") }}</a>
-    {% endif %}
-    {% if has_perm("people", "roles") %}
-      <a class="button-secondary nb-link-btn" href="{{ url_for('people.page') }}">{{ t("people.title") }}</a>
-    {% endif %}
-  </nav>
+  {{ ui.sections("building") }}
 
   {% if building.code %}
   <section class="bc-share" aria-labelledby="bc-code-t">

@@ -20,6 +20,14 @@ def can_see_books():
     return any(u.tenant_can_view_books for u in my_units())
 
 
+@bp.app_context_processor
+def inject_books():
+    """Templates ask can_see_books() to decide whether to show the Statement tab."""
+    def _can_see_books():
+        return g.get("building") is not None and g.get("user") is not None and can_see_books()
+    return {"can_see_books": _can_see_books}
+
+
 def sees_units():
     # Residents never see other units' balances: only roles with the "books" permission do.
     return has_perm("books")

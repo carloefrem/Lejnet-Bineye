@@ -1,57 +1,145 @@
 {% extends "layout.html" %}
+{% import "rooms/_ui.html" as ui with context %}
 
 {% block title %}{{ t("balance.title") }} · {{ t("app.name") }}{% endblock %}
+{% block main_class %}container rm-wrap{% endblock %}
+
+{% macro money(v) %}${{ "%.2f"|format(v) }}{% endmacro %}
 
 {% block content %}
-<h1>{{ t("balance.title") }}</h1>
-
-{% if not units %}
-  <p>{{ t("balance.no_units") }}</p>
-{% endif %}
-
-{% for item in units %}
-<section class="panel" aria-labelledby="unit-{{ item.unit.id }}">
-  <div class="page-head">
-    <h2 id="unit-{{ item.unit.id }}">{{ t("buildings.unit") }} {{ item.unit.label }}</h2>
-    {% if item.totals.balance > 0 %}
-      <p class="balance balance-due" dir="ltr">{{ t("balance.you_owe") }} ${{ "%.2f"|format(item.totals.balance) }}</p>
-    {% elif item.totals.balance < 0 %}
-      <p class="balance balance-credit" dir="ltr">{{ t("balance.credit") }} ${{ "%.2f"|format(-item.totals.balance) }}</p>
-    {% else %}
-      <p class="balance balance-ok">{{ t("payments.settled") }}</p>
-    {% endif %}
-  </div>
-
-  {% if item.history %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr>
-        <th scope="col">{{ t("balance.date") }}</th>
-        <th scope="col">{{ t("charges.description") }}</th>
-        <th scope="col" class="num">{{ t("balance.charge") }}</th>
-        <th scope="col" class="num">{{ t("balance.payment") }}</th>
-        <th scope="col" class="num">{{ t("balance.running") }}</th>
-      </tr></thead>
-      <tbody>
-        {% for row in item.history %}
-        <tr>
-          <td dir="ltr">{{ row.date.isoformat() }}</td>
-          <td>
-            {% if row.kind == "payment" %}
-              <a href="{{ url_for('finance.receipt', payment_id=row.obj.id) }}">{{ t("payments.receipt") }} {{ row.label }}</a>
-            {% else %}{{ row.label }}{% endif %}
-          </td>
-          <td class="num" dir="ltr">{% if row.kind == "charge" %}{{ "%.2f"|format(row.amount) }}{% endif %}</td>
-          <td class="num" dir="ltr">{% if row.kind == "payment" %}{{ "%.2f"|format(-row.amount) }}{% endif %}</td>
-          <td class="num" dir="ltr">{{ "%.2f"|format(row.running) }}</td>
-        </tr>
+{% set first = units[0] if units else none %}
+<div class="rm-room">
+  {# ---- The fridge at home: this month's calendar, the binaCom slip and the last receipt, held by magnets ---- #}
+  <figure class="rm-scene rm-fridge" dir="ltr" aria-label="{{ t('rooms.fridge_label') }}">
+    <svg class="rm-bg" aria-hidden="true" viewBox="0 0 540 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <filter id="bl-tex" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="4" seed="7"/><feColorMatrix values="0 0 0 0 .55  0 0 0 0 .42  0 0 0 0 .28  1.4 0 0 0 -.55"/></filter>
+        <radialGradient id="bl-wl" cx="300" cy="40" r="620" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff5de" stop-opacity=".55"/><stop offset=".55" stop-color="#fff5de" stop-opacity=".05"/><stop offset="1" stop-color="#3b2c14" stop-opacity=".38"/></radialGradient>
+        <linearGradient id="bl-fr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d8c8ac"/><stop offset=".06" stop-color="#f4ecdd"/><stop offset=".24" stop-color="#fcf8f0"/><stop offset=".72" stop-color="#f2e9d9"/><stop offset=".95" stop-color="#e2d3b9"/><stop offset="1" stop-color="#c9b48f"/></linearGradient>
+        <linearGradient id="bl-hd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a3a"/><stop offset=".4" stop-color="#f3e2bf"/><stop offset=".7" stop-color="#c9a66b"/><stop offset="1" stop-color="#8a6a3a"/></linearGradient>
+      </defs>
+      <rect width="540" height="720" fill="#e9dcc4"/><rect width="540" height="720" filter="url(#bl-tex)" opacity=".45"/>
+      <rect x="46" y="14" width="448" height="760" rx="40" fill="#3b2c14" opacity=".18" transform="translate(9 12)"/>
+      <rect x="46" y="14" width="448" height="760" rx="40" fill="url(#bl-fr)"/>
+      <path d="M46 196h448" stroke="#cdbb9c" stroke-width="3"/><path d="M46 199h448" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>
+      <rect x="86" y="24" width="22" height="740" fill="#fff" opacity=".4"/>
+      <rect x="452" y="60" width="13" height="110" rx="6.5" fill="url(#bl-hd)"/><rect x="452" y="222" width="13" height="180" rx="6.5" fill="url(#bl-hd)"/>
+      <rect width="540" height="720" fill="url(#bl-wl)"/>
+    </svg>
+    <div class="rm-stage">
+      <div class="fr-cal">
+        <span class="rm-magnet" style="--m:#304c40"></span>
+        <p class="ar" lang="ar" dir="rtl">{{ cal.ar }}</p>
+        <p class="en">{{ cal.en|upper }}</p>
+        <div class="grid">
+          {% for d in ["M", "T", "W", "T", "F", "S", "S"] %}<span class="wd">{{ d }}</span>{% endfor %}
+          {% for c in cal.cells %}{% if c %}<span class="d {{ c.mark }}{% if c.n == today.day %} today{% endif %}">{{ c.n }}</span>{% else %}<span></span>{% endif %}{% endfor %}
+        </div>
+      </div>
+      <svg class="fr-cedar" width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l6 8h-3l7 8h-4l8 9H6l8-9h-4l7-8h-3z" fill="#304c40"/><path d="M20 3l6 8h-3l7 8h-4l8 9H6l8-9h-4l7-8h-3z" fill="none" stroke="#fff" stroke-opacity=".25"/><rect x="18" y="28" width="4" height="8" fill="#3b2c14"/></svg>
+      {% if first %}
+      <div class="fr-slip">
+        <span class="rm-magnet big" style="--m:#bc7658;left:30%"></span><span class="rm-magnet big" style="--m:#bc7658;left:70%"></span>
+        <div class="head"><svg width="24" height="24" viewBox="0 0 40 40" aria-hidden="true"><use href="#mark"/></svg><b class="wm">bina<span>Com.</span></b>
+          <span class="who">{{ g.building.name|upper }}<br>{{ t("buildings.unit")|upper }} {{ first.unit.label }}</span></div>
+        {% for row in first.history[:4] %}
+        <div class="line rm-rowin" style="animation-delay: {{ 200 + loop.index0 * 90 }}ms"><span><i dir="ltr">{{ row.date.strftime("%d/%m") }}</i> · {% if row.kind == "payment" %}{{ t("payments.receipt") }} {{ row.label }}{% else %}{{ row.label }}{% endif %}</span>
+          <b dir="ltr" class="{{ 'rm-pay' if row.kind == 'payment' else 'rm-chg' }}">{% if row.kind == "payment" %}−{{ money(-row.amount) }}{% else %}{{ money(row.amount) }}{% endif %}</b></div>
+        {% else %}
+        <div class="line"><span>{{ t("balance.empty") }}</span></div>
         {% endfor %}
-      </tbody>
-    </table>
+        {% set bal = first.totals.balance %}
+        <div class="sum"><span>{{ t("rooms.caps_owe") if bal > 0 else (t("rooms.caps_credit") if bal < 0 else t("rooms.caps_settled")) }}</span>
+          <b dir="ltr" class="{{ 'rm-chg' if bal > 0 else 'rm-pay' }}">{{ money(bal|abs) }}</b></div>
+      </div>
+      {% if first.last_payment %}{% set lp = first.last_payment %}
+      <a class="fr-receipt" href="{{ url_for('finance.receipt', payment_id=lp.id) }}">
+        <span class="rm-magnet" style="--m:#a3804c"></span>
+        <span class="no">{{ t("payments.receipt")|upper }} № {{ "%04d"|format(lp.receipt_no) }}</span>
+        <b dir="ltr">{{ money(lp.amount_usd) }}</b>
+        <span class="how">{{ t("method." ~ lp.method) }} · <span dir="ltr">{{ lp.paid_on.strftime("%d/%m") }}</span></span>
+        <span class="stamp">{{ t("rooms.paid_stamp") }}</span>
+      </a>
+      {% endif %}
+      {% endif %}
+    </div>
+  </figure>
+
+  <div class="rm-main">
+    {{ ui.sections("balance") }}
+    {{ ui.kick("رصيدي", g.building.name ~ " · " ~ t("rooms.kick_home")) }}
+    {{ ui.title(t("rooms.balance_a"), t("rooms.balance_b")) }}
+
+    {% if not units %}
+      <p class="rm-lead">{{ t("balance.no_units") }}</p>
+    {% endif %}
+
+    {% for item in units %}
+    {% set bal = item.totals.balance %}
+    {% set charged = item.totals.charged %}
+    {% set paid = item.totals.paid %}
+    {% set pct = ((paid / charged * 100)|round|int if charged > 0 else 100) %}
+    <section class="bl-unit" aria-labelledby="unit-{{ item.unit.id }}">
+      <div class="bl-hero {{ 'owe' if bal > 0 else 'ok' }} rm-rowin">
+        <div class="top">
+          <h2 class="rm-cap" id="unit-{{ item.unit.id }}">{{ t("buildings.unit") }} {{ item.unit.label }} · {{ t("rooms.as_of")|replace("{date}", today.strftime("%d/%m/%Y")) }}</h2>
+          <span class="pill">{{ t("rooms.pill_due") if bal > 0 else (t("rooms.pill_credit") if bal < 0 else t("rooms.pill_paid")) }}</span>
+        </div>
+        {% if bal > 0 %}
+          <p class="lead">{{ t("rooms.still_to_pay") }}</p>
+          <p class="big" dir="ltr"><span class="visually-hidden">{{ t("balance.you_owe") }} </span>{{ money(bal) }}</p>
+          <p class="plain">{{ t("rooms.balance_plain")|replace("{charged}", money(charged))|replace("{paid}", money(paid))|replace("{left}", money(bal)) }}</p>
+        {% elif bal < 0 %}
+          <p class="lead">{{ t("rooms.extra_credit") }}</p>
+          <p class="big" dir="ltr"><span class="visually-hidden">{{ t("balance.credit") }} </span>{{ money(-bal) }}</p>
+          <p class="plain">{{ t("rooms.credit_plain") }}</p>
+        {% else %}
+          <p class="big">{{ t("payments.settled") }}</p>
+          <p class="plain">{{ t("rooms.settled_plain") }}</p>
+        {% endif %}
+        <div class="eq">
+          <span><span class="rm-cap">{{ t("statement.charged") }}</span><b class="rm-chg" dir="ltr">{{ money(charged) }}</b></span>
+          <span class="op" aria-hidden="true">−</span>
+          <span><span class="rm-cap">{{ t("rooms.you_paid") }}</span><b class="rm-pay" dir="ltr">{{ money(paid) }}</b></span>
+          <span class="op" aria-hidden="true">=</span>
+          <span><span class="rm-cap">{{ t("rooms.credit") if bal < 0 else t("rooms.left_to_pay") }}</span><b class="{{ 'rm-chg' if bal > 0 else 'rm-pay' }}" dir="ltr">{{ money(bal|abs) }}</b></span>
+        </div>
+        <div class="bar" aria-hidden="true"><span style="width: {{ [pct, 100]|min }}%"></span></div>
+        <small class="barnote">{{ t("rooms.paid_pct")|replace("{n}", [pct, 100]|min|string) }}</small>
+      </div>
+
+      <h3 class="bl-h">{{ t("rooms.every_line") }}</h3>
+      {% if item.history %}
+      <div class="table-wrap">
+        <table class="rm-t">
+          <thead><tr>
+            <th scope="col">{{ t("balance.date") }}</th>
+            <th scope="col">{{ t("charges.description") }}</th>
+            <th scope="col" class="num">{{ t("balance.charge") }}</th>
+            <th scope="col" class="num">{{ t("balance.payment") }}</th>
+            <th scope="col" class="num">{{ t("balance.running") }}</th>
+          </tr></thead>
+          <tbody>
+            {% for row in item.history %}
+            <tr class="rm-rowin" style="animation-delay: {{ [200 + loop.index0 * 60, 900]|min }}ms">
+              <td dir="ltr" class="date">{{ row.date.isoformat() }}</td>
+              <td><span class="what"><i class="ico {{ 'rm-pay' if row.kind == 'payment' else 'rm-chg' }}" aria-hidden="true">{{ "−" if row.kind == "payment" else "+" }}</i>
+                {% if row.kind == "payment" %}
+                  <a class="rm-lnk" href="{{ url_for('finance.receipt', payment_id=row.obj.id) }}">{{ t("payments.receipt") }} {{ row.label }}</a>
+                {% else %}{{ row.label }}{% endif %}</span></td>
+              <td class="num rm-chg" dir="ltr">{% if row.kind == "charge" %}{{ "%.2f"|format(row.amount) }}{% endif %}</td>
+              <td class="num rm-pay" dir="ltr">{% if row.kind == "payment" %}{{ "%.2f"|format(-row.amount) }}{% endif %}</td>
+              <td class="num strong" dir="ltr">{{ "%.2f"|format(row.running) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p class="rm-lead">{{ t("balance.empty") }}</p>
+      {% endif %}
+    </section>
+    {% endfor %}
   </div>
-  {% else %}
-    <p>{{ t("balance.empty") }}</p>
-  {% endif %}
-</section>
-{% endfor %}
+</div>
 {% endblock %}

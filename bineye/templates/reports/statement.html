@@ -1,64 +1,110 @@
 {% extends "layout.html" %}
+{% import "rooms/_ui.html" as ui with context %}
 
 {% block title %}{{ t("statement.title") }} · {{ t("app.name") }}{% endblock %}
+{% block main_class %}container rm-wrap{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <h1>{{ t("statement.title") }}</h1>
-  <form class="row-form" id="statement-form" data-url="{{ url_for('reports.statement_json') }}">
-    <label for="period">{{ t("charges.month") }}</label>
-    <input id="period" name="period" type="month" value="{{ period }}" required>
+{% set can_pay = has_perm("fees") %}
+<div class="rm-room">
+  {# ---- The building's front: one window per apartment. Lit windows are settled; each sign says what is still owed. ---- #}
+  <figure class="rm-scene rm-fcd{% if sees_units %} fc-live{% endif %}" dir="ltr" aria-label="{{ t('rooms.facade_label') if sees_units else t('rooms.facade_label_resident') }}">
+    <div class="fc-sky" aria-hidden="true">
+      <span class="fc-tank"></span><span class="fc-dish"></span><span class="fc-aerial"></span>
+    </div>
+    <div class="fc-roof" aria-hidden="true"></div>
+    <p class="fc-plate"><b>{{ g.building.name|upper }}</b><span id="fc-month"></span></p>
+    <div class="fc-wall">
+      <svg class="fc-wires" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path d="M0 24 Q30 29 52 27 T100 23" /><path d="M0 26 Q32 33 56 30 T100 26" /><path d="M0 63 Q38 68 66 64 T100 62" /><path d="M6 26 V92" /><path d="M7.4 63 V92" />
+      </svg>
+      <span class="fc-pipe" aria-hidden="true"></span>
+      <span class="fc-meter" aria-hidden="true"><i></i></span>
+      {% for floor, units in floors_of(g.building.units) %}
+      <div class="fc-floor" style="--n: {{ units|length }}">
+        {% for u in units %}
+        {% set deco = ["plant", "ac", "plant", "laundry", "ac", "plant"][(u.id + loop.index) % 6] %}
+        {% if sees_units %}
+        <button type="button" class="fc-win" data-unit="{{ u.label }}" aria-pressed="false">
+        {% else %}
+        <span class="fc-win">
+        {% endif %}
+          <span class="fc-glass" aria-hidden="true"><i class="sh l"></i><i class="sh r"></i><i class="rail"></i><i class="deco {{ deco }}"></i></span>
+          <span class="fc-sign"><b>{{ u.label }}</b><span data-say></span></span>
+        {% if sees_units %}</button>{% else %}</span>{% endif %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="fc-none">{{ t("people.no_units") }}</p>
+      {% endfor %}
+      <div class="fc-base" aria-hidden="true"></div>
+    </div>
+  </figure>
+
+  <div class="rm-main">
+    {{ ui.sections("statement") }}
+    {{ ui.kick("التقرير", g.building.name ~ " · " ~ t("rooms.kick_statement")) }}
+    <div class="rm-head">
+      {{ ui.title(t("rooms.statement_a"), t("rooms.statement_b")) }}
+      <form class="st-month" id="statement-form" data-url="{{ url_for('reports.statement_json') }}">
+        <button class="rm-mo" type="button" data-step="-1" aria-label="{{ t('rooms.prev_month') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <label class="visually-hidden" for="period">{{ t("charges.month") }}</label>
+        <input id="period" name="period" type="month" value="{{ period }}" required>
+        <button class="rm-mo" type="button" data-step="1" aria-label="{{ t('rooms.next_month') }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        {% if sees_units %}
+          <a class="button-secondary" id="csv-link" href="{{ url_for('reports.statement_csv', period=period) }}"
+             data-base="{{ url_for('reports.statement_csv') }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> {{ t("statement.csv") }}</a>
+        {% endif %}
+      </form>
+    </div>
+    <p class="rm-lead">{{ t("statement.intro") if sees_units else t("statement.intro_resident") }}</p>
+
+    <p id="statement-status" role="status" class="rm-card st-status">{{ t("statement.loading") }}</p>
+
+    <section class="st-stats" aria-label="{{ t('statement.totals') }}" id="stats" hidden>
+      <span>{{ t("statement.charged") }} <b dir="ltr" data-key="charged"></b></span>
+      <span>{{ t("statement.collected") }} <b dir="ltr" class="rm-pay" data-key="collected"></b></span>
+      <span>{{ t("statement.rate") }} <b dir="ltr" class="rate" data-key="collection_rate"></b><span class="rm-bar st-rate" aria-hidden="true"><span id="rate-bar"></span></span></span>
+      <span>{{ t("statement.outstanding") }} <b dir="ltr" class="rm-chg" data-key="outstanding"></b> · <span data-key="units_behind"></span> / <span data-key="unit_count"></span> {{ t("statement.units_behind") }}</span>
+    </section>
+
     {% if sees_units %}
-      <a class="button-secondary" id="csv-link" href="{{ url_for('reports.statement_csv', period=period) }}"
-         data-base="{{ url_for('reports.statement_csv') }}">{{ t("statement.csv") }}</a>
+    <section class="rm-card st-units" aria-labelledby="units-title" id="units-panel" hidden>
+      <h2 id="units-title" class="visually-hidden">{{ t("statement.per_unit") }}</h2>
+      <div class="table-wrap">
+        <table class="rm-t">
+          <thead><tr>
+            <th scope="col">{{ t("buildings.unit") }}</th>
+            <th scope="col" class="num">{{ t("statement.charged") }}</th>
+            <th scope="col" class="num">{{ t("balance.payment") }}</th>
+            <th scope="col" class="st-barcol">{{ t("rooms.paid_this_month") }}</th>
+            <th scope="col" class="num">{{ t("statement.balance_total") }}</th>
+          </tr></thead>
+          <tbody id="units-body"></tbody>
+          <tfoot><tr><th scope="row">{{ t("fees.total") }}</th><td class="num" dir="ltr" data-key="charged_n"></td><td class="num rm-pay" dir="ltr" data-key="collected_n"></td><td></td><td class="num rm-chg" dir="ltr" data-key="outstanding_n"></td></tr></tfoot>
+        </table>
+      </div>
+    </section>
     {% endif %}
-  </form>
+
+    <section class="st-methods" aria-labelledby="methods-title" id="methods-panel" hidden>
+      <h2 id="methods-title">{{ t("statement.by_method") }}:</h2>
+      <ul id="methods-body"></ul>
+    </section>
+  </div>
 </div>
-<p class="hint">{{ t("statement.intro") if sees_units else t("statement.intro_resident") }}</p>
-
-<p id="statement-status" role="status" class="hint">{{ t("statement.loading") }}</p>
-
-<section class="stats" aria-label="{{ t('statement.totals') }}" id="stats" hidden>
-  <div class="stat"><p class="stat-label">{{ t("statement.charged") }}</p><p class="stat-value" dir="ltr" data-key="charged"></p></div>
-  <div class="stat"><p class="stat-label">{{ t("statement.collected") }}</p><p class="stat-value" dir="ltr" data-key="collected"></p></div>
-  <div class="stat"><p class="stat-label">{{ t("statement.rate") }}</p><p class="stat-value" dir="ltr" data-key="collection_rate"></p>
-    <div class="meter" aria-hidden="true"><span id="rate-bar"></span></div></div>
-  <div class="stat"><p class="stat-label">{{ t("statement.outstanding") }}</p><p class="stat-value" dir="ltr" data-key="outstanding"></p>
-    <p class="hint"><span data-key="units_behind"></span> / <span data-key="unit_count"></span> {{ t("statement.units_behind") }}</p></div>
-</section>
-
-<section class="panel" aria-labelledby="methods-title" id="methods-panel" hidden>
-  <h2 id="methods-title">{{ t("statement.by_method") }}</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th scope="col">{{ t("payments.method") }}</th><th scope="col" class="num">USD</th></tr></thead>
-      <tbody id="methods-body"></tbody>
-    </table>
-  </div>
-</section>
-
-{% if sees_units %}
-<section class="panel" aria-labelledby="units-title" id="units-panel" hidden>
-  <h2 id="units-title">{{ t("statement.per_unit") }}</h2>
-  <div class="table-wrap">
-    <table>
-      <thead><tr>
-        <th scope="col">{{ t("buildings.unit") }}</th>
-        <th scope="col" class="num">{{ t("statement.charged") }}</th>
-        <th scope="col" class="num">{{ t("balance.payment") }}</th>
-        <th scope="col" class="num">{{ t("statement.balance_total") }}</th>
-      </tr></thead>
-      <tbody id="units-body"></tbody>
-    </table>
-  </div>
-</section>
-{% endif %}
 
 <script type="application/json" id="statement-labels">
-{{ {"error": t("statement.error"), "none": "–",
+{{ {"error": t("statement.error"), "none": "–", "lang": lang,
+    "empty": t("rooms.statement_empty"), "owes": t("rooms.sign_owes"), "settled": t("rooms.sign_settled"),
+    "no_charges": t("rooms.sign_none"), "due": t("rooms.chip_due"), "ok": t("payments.settled"),
+    "see_unpaid": t("rooms.see_unpaid"), "see_payments": t("rooms.see_payments"),
+    "pay_url": url_for("finance.payments") if can_pay else "",
     "methods": {"cash_usd": t("method.cash_usd"), "cash_lbp": t("method.cash_lbp"),
                 "whish_omt": t("method.whish_omt"), "bank": t("method.bank")}}|tojson }}
 </script>
+<script type="application/json" id="statement-units">{{ g.building.units|map(attribute="label")|list|tojson }}</script>
+<script type="application/json" id="statement-unit-ids">{{ g.building.units|map(attribute="id")|list|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/statement.js') }}"></script>{% endblock %}

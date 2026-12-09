@@ -14,6 +14,7 @@ from ..validators import (check_proof, clean_choice, clean_date, clean_int, clea
                           clean_text)
 from . import bp
 from .balances import unit_history, unit_totals
+from ..rooms import month_calendar, open_charges
 
 MANAGERS = ("fees",)
 CURRENCY_FOR_METHOD = {"cash_usd": "USD", "cash_lbp": "LBP"}
@@ -31,6 +32,15 @@ def payments():
     form = {"unit_id": "", "currency": "USD", "amount": "", "rate_lbp": "", "method": "cash_usd",
             "reference": "", "note": "", "paid_on": date.today().isoformat()}
     errors = {}
+    if request.method == "GET" and request.args.get("unit"):
+        # Coming from the statement's "See unpaid bills": open the form on that apartment.
+        picked, error = clean_int(request.args.get("unit"), 1, 10**9, required=True)
+        unit = db.session.get(Unit, picked) if not error else None
+        if unit is not None and unit.building_id == g.building.id:
+            form["unit_id"] = str(unit.id)
+            owed = unit_totals(unit.id)["balance"]
+            if owed > 0:
+                form["amount"] = f"{owed:.2f}"
     if request.method == "POST":
         form = {k: request.form.get(k, "") for k in form}
         unit_id, errors["unit_id"] = clean_int(form["unit_id"], 1, 10**9, required=True)
@@ -68,8 +78,23 @@ def payments():
     recent = (Payment.query.filter_by(building_id=g.building.id)
               .order_by(Payment.receipt_no.desc()).limit(50).all())
     balances = {u.id: unit_totals(u.id)["balance"] for u in g.building.units}
+    dues = {}
+    for u in g.building.units:
+        rows, credit = open_charges(u.id)
+        dues[u.id] = {"credit": f"{credit:.2f}", "charges": [
+            {"label": r["charge"].description, "due": r["charge"].due_date.isoformat(), "amount": f"{r['amount']:.2f}",
+             "paid": f"{r['paid']:.2f}", "left": f"{r['left']:.2f}", "pct": r["pct"], "receipts": r["receipts"]}
+            for r in rows]}
+    # The recent receipts, so a tap on "Receipt" can open that receipt on the receipt book.
+    receipts = {p.id: {"no": f"{p.receipt_no:04d}", "unit": p.unit.label, "date": p.paid_on.isoformat(),
+                       "sum": (f"{p.amount:,.0f} LBP" if p.currency == "LBP" else f"${p.amount:.2f}"),
+                       "usd": f"{p.amount_usd:.2f}", "rate": (f"{p.rate_lbp:,.0f}" if p.rate_lbp else ""),
+                       "method": t("method." + p.method), "ref": p.reference or "", "note": p.note or "",
+                       "by": p.recorded_by.name if p.recorded_by else ""} for p in recent}
+    method_labels = {m: t("method." + m) for m in PAYMENT_METHODS}
     return render_template("finance/payments.html", form=form, errors=errors, recent=recent,
-                           methods=PAYMENT_METHODS, balances=balances), (400 if errors else 200)
+                           methods=PAYMENT_METHODS, balances=balances, dues=dues, receipts=receipts,
+                           method_labels=method_labels), (400 if errors else 200)
 
 
 def _payment_for_viewer(payment_id):
@@ -106,8 +131,17 @@ def proof(payment_id):
 @building_required
 def my_balance():
     """A resident's own units only. Other units' balances are never shown here."""
-    units = [{"unit": u, "totals": unit_totals(u.id), "history": unit_history(u.id)} for u in my_units()]
-    return render_template("finance/balance.html", units=units)
+    units = [{"unit": u, "totals": unit_totals(u.id), "history": unit_history(u.id),
+              "last_payment": Payment.query.filter_by(unit_id=u.id).order_by(Payment.paid_on.desc(), Payment.receipt_no.desc()).first()}
+             for u in my_units()]
+    # The calendar on the fridge: this month, with the first unit's due dates and payment days marked.
+    today = date.today()
+    marks = {}
+    if units:
+        for row in units[0]["history"]:
+            if row["date"].year == today.year and row["date"].month == today.month:
+                marks[row["date"].day] = "paid" if row["kind"] == "payment" else marks.get(row["date"].day, "due")
+    return render_template("finance/balance.html", units=units, today=today, cal=month_calendar(today, marks))
 
 
 @bp.app_errorhandler(413)

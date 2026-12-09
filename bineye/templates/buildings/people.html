@@ -1,8 +1,10 @@
 {% extends "layout.html" %}
 {% import "_icons.html" as i with context %}
+{% import "rooms/_ui.html" as ui with context %}
 
 {% block title %}{{ t("people.title") }} · {{ building.name }} · {{ t("app.name") }}{% endblock %}
 {% block body_class %}nb{% endblock %}
+{% block main_class %}container rm-wrap{% endblock %}
 
 {% macro avatar(name, id, extra="") -%}
 <span class="av" style="--c:{{ ['#a9603f', '#3f5a4c', '#6f8fa3', '#c9a25a', '#8f523b', '#5f8a49', '#7a5a46'][id % 7] }}{{ extra }}">{{ (name.split()[:2]|map("first")|join)|upper }}</span>
@@ -13,12 +15,55 @@
 {% set can_people = has_perm("people") %}
 {% set can_roles = has_perm("roles") %}
 {% set i_am_admin = "admin" in g.roles %}
+{% set ringing = {} %}{% for req in (requests or []) if req.unit_id %}{% set _ = ringing.update({req.unit_id: true}) %}{% endfor %}
+<div class="rm-room">
+  {# ---- The intercom at the building's door: one bell per apartment, side by side for the same floor,
+       with the family names on each label. A bell rings when someone is asking to join that apartment. ---- #}
+  <figure class="rm-scene rm-icm" aria-label="{{ t('rooms.intercom_label') }}">
+    <div class="ic-wall">
+      <div class="ic-plate">
+        <p class="ic-name"><b>{{ building.name }}</b>{% if building.address %}<small>{{ building.address }}</small>{% endif %}</p>
+        <span class="ic-speaker" aria-hidden="true"></span>
+        <div class="ic-rows">
+          {% for floor, units in floors_of(building.units) %}
+          <div class="ic-row" style="--n: {{ units|length }}">
+            {% for u in units %}
+            {% set occ = occupants.get(u.id, []) %}
+            {% set names = [] %}{% for p in occ %}{% set last = p.user.name.split()[-1] %}{% if last not in names %}{% set _ = names.append(last) %}{% endif %}{% endfor %}
+            <a class="ic-bell{% if u.id in ringing %} ring{% endif %}{% if not occ %} empty{% endif %}" href="{{ ('#person-' ~ occ[0].user.id) if occ else (url_for('people.page', apt=u.id) ~ '#p-new' if can_people else '#p-apt') }}">
+              <span class="btn" aria-hidden="true"></span>
+              <span class="lbl"><b>{{ u.label }}</b><small>{{ names|join(" · ") if names else t("people.nobody") }}</small></span>
+              {% if u.id in ringing %}<span class="ringing">{{ t("rooms.ringing") }}</span>{% endif %}
+            </a>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="ic-none">{{ t("people.no_units") }}</p>
+          {% endfor %}
+        </div>
+        <span class="ic-cam" aria-hidden="true"></span>
+      </div>
+    </div>
+  </figure>
+
+<div class="rm-main">
+{{ ui.sections("people") }}
 <header class="nb-head">
   <p class="kick"><span lang="ar" dir="rtl">الجيران</span><i></i>{{ building.name }}</p>
   <h1>{{ t("people.h1")|safe }}</h1>
   <p>{% if building.address %}{{ building.address }} · {% endif %}{{ t("people.units_n")|replace("{n}", building.units|length|string) }} · {{ t("people.you_decide") if i_am_admin else t("people.you_help") }}</p>
 </header>
 
+{# Sections of this page as tabs, so it is not one long scroll. Without JavaScript every section shows. #}
+{% set start_tab = "add" if added else ("req" if (can_people and requests) else "apt") %}
+<nav class="nb-tabs" id="nb-tabs" aria-label="{{ t('people.title') }}" data-start="{{ start_tab }}" hidden>
+  <button type="button" data-tab="req" data-sections="p-req">{{ t("people.requests") }}{% if requests %} <span class="n">{{ requests|length }}</span>{% endif %}</button>
+  <button type="button" data-tab="apt" data-sections="p-apt">{{ t("people.apartments") }}</button>
+  <button type="button" data-tab="mem" data-sections="p-mem">{{ t("people.residents") }}</button>
+  <button type="button" data-tab="add" data-sections="p-new p-inv">{{ t("people.add") }}{% if invites %} <span class="n inv">{{ invites|length }}</span>{% endif %}</button>
+  <button type="button" data-tab="code" data-sections="p-code">{{ t("share.code_label_title") }}</button>
+  <button type="button" data-tab="roles" data-sections="p-roles">{{ t("roles.title") }}</button>
+</nav>
 <div class="nb-grid">
 <div class="nb-col">
 
@@ -310,6 +355,8 @@
     </form>
   </section>
   {% endif %}
+</div>
+</div>
 </div>
 </div>
 <script type="application/json" id="people-data">{{ {

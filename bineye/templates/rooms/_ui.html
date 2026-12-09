@@ -1,0 +1,31 @@
+{# Shared pieces of the building's "rooms" (My balance, Statement, Announcements, Payments, Monthly fees, Charges, Neighbours).
+   Import with: {% import "rooms/_ui.html" as ui with context %} #}
+
+{# The small line above a page title: an Arabic word, a short rule, then the building and the room. #}
+{% macro kick(arabic, text) -%}
+<p class="rm-kick"><span lang="ar" dir="rtl">{{ arabic }}</span><i aria-hidden="true"></i>{{ text }}</p>
+{%- endmacro %}
+
+{# A page title in two parts, the second in terracotta italics: "My" + "balance". #}
+{% macro title(first, second, id="") -%}
+<h1 class="rm-h1"{% if id %} id="{{ id }}"{% endif %}>{{ first }} <em>{{ second }}</em></h1>
+{%- endmacro %}
+
+{# The building's sections. Each tab only shows if this person may open that page. #}
+{% macro sections(active) -%}
+{% set tabs = [
+  ("building", g.building.name, url_for("buildings.overview"), true),
+  ("balance", t("rooms.tab_balance"), url_for("finance.my_balance"), true),
+  ("statement", t("rooms.tab_statement"), url_for("reports.statement"), can_see_books()),
+  ("announcements", t("rooms.tab_announcements"), url_for("announcements.index"), true),
+  ("payments", t("rooms.tab_payments"), url_for("finance.payments"), has_perm("fees")),
+  ("fees", t("rooms.tab_fees"), url_for("finance.fees"), has_perm("fees")),
+  ("charges", t("rooms.tab_charges"), url_for("finance.charges"), has_perm("fees", "books")),
+  ("people", t("rooms.tab_people"), url_for("people.page"), has_perm("people", "roles")),
+] %}
+<nav class="rm-tabs" aria-label="{{ t('rooms.sections') }}">
+  {% for key, label, href, allowed in tabs if allowed %}
+  <a href="{{ href }}" data-go{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{%- endmacro %}

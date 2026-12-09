@@ -1,94 +1,180 @@
 {% extends "layout.html" %}
 {% import "_macros.html" as m with context %}
+{% import "rooms/_ui.html" as ui with context %}
 
 {% block title %}{{ t("payments.title") }} · {{ t("app.name") }}{% endblock %}
+{% block main_class %}container rm-wrap{% endblock %}
 
 {% block content %}
-<h1>{{ t("payments.title") }}</h1>
+{% set next_no = (recent[0].receipt_no + 1) if recent else 1 %}
+<div class="rm-room">
+  {# ---- The natour's desk: the building's receipt book. The receipt fills in as you type; a saved receipt opens here too. ---- #}
+  <figure class="rm-scene pb" dir="ltr" aria-label="{{ t('rooms.book_label') }}">
+    <svg class="rm-bg" aria-hidden="true" viewBox="0 0 540 720" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <filter id="pb-vein" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0035 .009" numOctaves="6" seed="23" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="a"/><feComponentTransfer in="a" result="v"><feFuncA type="table" tableValues="0 0 0 0 0 .9 0 0 0 0 0 .5 0 0 0 0"/></feComponentTransfer><feGaussianBlur in="v" stdDeviation=".7" result="vb"/><feComposite in="SourceGraphic" in2="vb" operator="in"/></filter>
+        <filter id="pb-cloud" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012" numOctaves="4" seed="5"/><feColorMatrix values="0 0 0 0 .78  0 0 0 0 .7  0 0 0 0 .58  .9 0 0 0 -.35"/></filter>
+        <radialGradient id="pb-cup" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#3b2c14"/><stop offset=".72" stop-color="#5a3a1e"/><stop offset=".74" stop-color="#fffdf8"/><stop offset="1" stop-color="#e4cfb3"/></radialGradient>
+        <radialGradient id="pb-bell" cx="40%" cy="35%" r="65%"><stop offset="0" stop-color="#fbf1dc"/><stop offset=".45" stop-color="#c9a66b"/><stop offset="1" stop-color="#7a5a2c"/></radialGradient>
+        <radialGradient id="pb-pl" cx="300" cy="120" r="560" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff5de" stop-opacity=".5"/><stop offset=".6" stop-color="#fff5de" stop-opacity=".05"/><stop offset="1" stop-color="#5a3a1e" stop-opacity=".3"/></radialGradient>
+      </defs>
+      <rect width="540" height="720" fill="#f6f0e6"/><rect width="540" height="720" filter="url(#pb-cloud)" opacity=".55"/><rect width="540" height="720" fill="#b49a74" filter="url(#pb-vein)" opacity=".75"/><rect width="540" height="720" fill="#8a7458" filter="url(#pb-vein)" opacity=".35" transform="translate(540 0) scale(-1 1)"/>
+      <path d="M0 690h540v30H0z" fill="#d8c8ac"/><path d="M0 688h540v3H0z" fill="#fff" opacity=".7"/>
+      <g transform="translate(470 610)"><ellipse cx="6" cy="10" rx="44" ry="40" fill="#3b2c14" opacity=".2"/><circle r="40" fill="#f0e6d4"/><circle r="34" fill="#fffdf8" stroke="#e4cfb3" stroke-width="2"/><circle r="20" fill="url(#pb-cup)"/><path d="M-14 -4a16 16 0 0 1 24 -8" stroke="#bc7658" stroke-width="2" fill="none" opacity=".6"/><circle r="20" fill="none" stroke="#a3804c" stroke-width="1.5"/></g>
+      <g transform="translate(470 74)"><ellipse cx="8" cy="12" rx="40" ry="30" fill="#3b2c14" opacity=".22"/><circle r="34" fill="#4a3a22"/><circle r="30" fill="url(#pb-bell)"/><circle cx="-6" cy="-8" r="5" fill="#fff" opacity=".6"/><circle r="5" fill="#8a6a3a"/></g>
+      <g transform="translate(70 662) rotate(-8)"><rect x="-6" y="4" width="160" height="10" rx="5" fill="#3b2c14" opacity=".2"/><rect width="150" height="10" rx="5" fill="#304c40"/><rect width="150" height="3" rx="1.5" fill="#fff" opacity=".25"/><path d="M150 5l16 0" stroke="#a3804c" stroke-width="6" stroke-linecap="round"/><rect x="20" y="-2" width="4" height="14" fill="#a3804c"/></g>
+      <rect width="540" height="720" fill="url(#pb-pl)"/>
+    </svg>
+    <div class="rm-stage">
+      <div class="pb-book">
+        <div class="cover" aria-hidden="true"></div><div class="under" aria-hidden="true"></div>
+        <div class="page" id="pb-page" aria-live="polite">
+          <div class="stub">
+            <p class="k">{{ t("rooms.stub")|upper }}</p>
+            <p class="no" data-r="no">{{ "%04d"|format(next_no) }}</p>
+            <p class="k2">{{ t("buildings.unit") }}</p><p class="v" data-r="unit">–</p>
+            <p class="k2">USD</p><p class="v" data-r="usd"></p>
+          </div>
+          <div class="sheet">
+            <div class="head">
+              <span class="brand-mini"><svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><use href="#mark"/></svg><span><b>bina<span>Com.</span></b><small>{{ g.building.name }}{% if g.building.address %} · {{ g.building.address }}{% endif %}</small></span></span>
+              <span class="ttl"><span>{{ t("payments.receipt") }}</span><span lang="ar" dir="rtl">إيصال</span></span>
+            </div>
+            <p class="nol">№ <b data-r="no">{{ "%04d"|format(next_no) }}</b></p>
+            <dl>
+              <div><dt>{{ t("rooms.received_from") }}</dt><dd data-r="from">–</dd></div>
+              <div><dt>{{ t("rooms.sum_of") }}</dt><dd data-r="sum"></dd></div>
+              <div><dt>{{ t("payments.value_usd") }}</dt><dd data-r="value"></dd></div>
+              <div><dt>{{ t("payments.method") }}</dt><dd data-r="method"></dd></div>
+              <div><dt>{{ t("payments.paid_on") }}</dt><dd data-r="date"></dd></div>
+              <div><dt>{{ t("payments.reference") }}</dt><dd data-r="ref">–</dd></div>
+              <div><dt>{{ t("payments.note") }}</dt><dd data-r="note">–</dd></div>
+              <div><dt>{{ t("payments.recorded_by") }}</dt><dd data-r="by">{{ g.user.name }}</dd></div>
+            </dl>
+            <div class="stamp" id="pb-stamp" hidden><span><b>{{ t("rooms.paid_stamp") }}</b><span lang="ar" dir="rtl">مدفوع</span><small>{{ g.building.name|upper }}</small></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </figure>
 
-<section class="panel" aria-labelledby="record-title">
-  <h2 id="record-title">{{ t("payments.record") }}</h2>
-  <form method="post" enctype="multipart/form-data" class="grid-form" id="payment-form" novalidate>
-    {{ m.csrf() }}
-    <div class="field{% if errors.get('unit_id') %} has-error{% endif %}">
-      <label for="unit_id">{{ t("buildings.unit") }}</label>
-      <select id="unit_id" name="unit_id" required>
-        <option value="">–</option>
-        {% for u in g.building.units %}
-          <option value="{{ u.id }}" {% if form.unit_id == u.id|string %}selected{% endif %}>
-            {{ u.label }} ({{ t("payments.owes") }} ${{ "%.2f"|format(balances[u.id]) }})
-          </option>
-        {% endfor %}
-      </select>
-      {% if errors.get("unit_id") %}<p class="field-error">{{ t(errors.unit_id) }}</p>{% endif %}
-    </div>
-    <div class="field">
-      <label for="method">{{ t("payments.method") }}</label>
-      <select id="method" name="method">
-        {% for mth in methods %}<option value="{{ mth }}" {% if mth == form.method %}selected{% endif %}>{{ t("method." ~ mth) }}</option>{% endfor %}
-      </select>
-      {% if errors.get("method") %}<p class="field-error">{{ t(errors.method) }}</p>{% endif %}
-    </div>
-    <div class="field">
-      <label for="currency">{{ t("payments.currency") }}</label>
-      <select id="currency" name="currency">
-        <option value="USD" {% if form.currency == "USD" %}selected{% endif %}>USD $</option>
-        <option value="LBP" {% if form.currency == "LBP" %}selected{% endif %}>LBP ل.ل.</option>
-      </select>
-    </div>
-    {{ m.field("amount", t("payments.amount"), form.amount, errors=errors, attrs='inputmode="decimal" dir="ltr"') }}
-    <div class="field js-lbp-only{% if errors.get('rate_lbp') %} has-error{% endif %}">
-      <label for="rate_lbp">{{ t("payments.rate") }}</label>
-      <input id="rate_lbp" name="rate_lbp" inputmode="decimal" dir="ltr" value="{{ form.rate_lbp }}" placeholder="89500">
-      {% if errors.get("rate_lbp") %}<p class="field-error">{{ t(errors.rate_lbp) }}</p>{% endif %}
-      <p class="hint" id="usd-preview" aria-live="polite"></p>
-    </div>
-    {{ m.field("paid_on", t("payments.paid_on"), form.paid_on, type="date", errors=errors) }}
-    {{ m.field("reference", t("payments.reference"), form.reference, errors=errors, required=false, attrs='maxlength="60"') }}
-    {{ m.field("note", t("payments.note"), form.note, errors=errors, required=false, attrs='maxlength="200"') }}
-    <div class="field{% if errors.get('proof') %} has-error{% endif %}">
-      <label for="proof">{{ t("payments.proof") }}</label>
-      <input id="proof" name="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-describedby="proof-hint">
-      <p class="hint" id="proof-hint">{{ t("payments.proof_hint") }}</p>
-      {% if errors.get("proof") %}<p class="field-error">{{ t(errors.proof) }}</p>{% endif %}
-    </div>
-    <button class="button" type="submit">{{ t("payments.save") }}</button>
-  </form>
-</section>
+  <div class="rm-main">
+    {{ ui.sections("payments") }}
+    {{ ui.kick("الدفعات", g.building.name ~ " · " ~ t("rooms.kick_book")) }}
+    {{ ui.title(t("rooms.payments_a"), t("rooms.payments_b")) }}
+    <p class="rm-lead">{{ t("rooms.payments_lead") }}</p>
+    <button type="button" class="pb-toggle rm-lnk" id="pb-toggle" hidden data-show="{{ t('payments.recent') }} ({{ recent|length }})" data-hide="{{ t('rooms.back_to_form') }}">{{ t("payments.recent") }} ({{ recent|length }})</button>
 
-<section class="panel" aria-labelledby="recent-title">
-  <h2 id="recent-title">{{ t("payments.recent") }}</h2>
-  {% if recent %}
-  <div class="table-wrap">
-    <table>
-      <thead><tr>
-        <th scope="col">#</th>
-        <th scope="col">{{ t("payments.paid_on") }}</th>
-        <th scope="col">{{ t("buildings.unit") }}</th>
-        <th scope="col">{{ t("payments.method") }}</th>
-        <th scope="col" class="num">{{ t("payments.amount") }}</th>
-        <th scope="col" class="num">USD</th>
-        <th scope="col"><span class="visually-hidden">{{ t("payments.receipt") }}</span></th>
-      </tr></thead>
-      <tbody>
-        {% for p in recent %}
-        <tr>
-          <th scope="row">{{ p.receipt_no }}</th>
-          <td dir="ltr">{{ p.paid_on.isoformat() }}</td>
-          <td>{{ p.unit.label }}</td>
-          <td>{{ t("method." ~ p.method) }}</td>
-          <td class="num" dir="ltr">{{ "{:,.0f}".format(p.amount) if p.currency == "LBP" else "%.2f"|format(p.amount) }} {{ p.currency }}</td>
-          <td class="num" dir="ltr">{{ "%.2f"|format(p.amount_usd) }}</td>
-          <td><a href="{{ url_for('finance.receipt', payment_id=p.id) }}">{{ t("payments.receipt") }}</a></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+    <section aria-labelledby="record-title" id="pb-form-wrap">
+      <h2 id="record-title" class="visually-hidden">{{ t("payments.record") }}</h2>
+      <form method="post" enctype="multipart/form-data" class="pb-form" id="payment-form" novalidate>
+        {{ m.csrf() }}
+        <fieldset class="pb-homes{% if errors.get('unit_id') %} has-error{% endif %}">
+          <legend class="rm-label">{{ t("rooms.which_home") }}</legend>
+          <div class="grid">
+            {% for u in g.building.units %}
+            {% set owed = balances[u.id] %}
+            <label class="home">
+              <input type="radio" name="unit_id" value="{{ u.id }}" data-label="{{ u.label }}" data-owes="{{ '%.2f'|format(owed) }}" {% if form.unit_id == u.id|string %}checked{% endif %}>
+              <span><b>{{ u.label }}</b><small dir="ltr">{% if owed > 0 %}{{ t("payments.owes") }} ${{ "%.2f"|format(owed) }}{% else %}{{ t("rooms.settled_short") }}{% endif %}</small></span>
+            </label>
+            {% else %}
+            <p class="rm-lead">{{ t("people.no_units") }}</p>
+            {% endfor %}
+          </div>
+          {% if errors.get("unit_id") %}<p class="field-error">{{ t(errors.unit_id) }}</p>{% endif %}
+          <div class="pb-due" id="pb-due" aria-live="polite" hidden>
+            <p class="top"><b data-d="title"></b><b class="sum" data-d="total"></b></p>
+            <div data-d="rows"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="pb-seg-wrap">
+          <legend class="rm-label">{{ t("payments.method") }}</legend>
+          <div class="pb-seg">
+            {% for mth in methods %}<label><input type="radio" name="method" value="{{ mth }}" {% if mth == form.method %}checked{% endif %}><span>{{ t("method." ~ mth) }}</span></label>{% endfor %}
+          </div>
+          {% if errors.get("method") %}<p class="field-error">{{ t(errors.method) }}</p>{% endif %}
+        </fieldset>
+
+        <div class="pb-row">
+          <fieldset class="pb-seg-wrap">
+            <legend class="rm-label">{{ t("payments.currency") }}</legend>
+            <div class="pb-seg small">
+              <label><input type="radio" name="currency" value="USD" {% if form.currency == "USD" %}checked{% endif %}><span>USD $</span></label>
+              <label><input type="radio" name="currency" value="LBP" {% if form.currency == "LBP" %}checked{% endif %}><span>LBP ل.ل.</span></label>
+            </div>
+          </fieldset>
+          {{ m.field("amount", t("payments.amount"), form.amount, errors=errors, attrs='inputmode="decimal" dir="ltr" placeholder="0.00"') }}
+          <div class="field js-lbp-only{% if errors.get('rate_lbp') %} has-error{% endif %}">
+            <label for="rate_lbp">{{ t("payments.rate") }}</label>
+            <input id="rate_lbp" name="rate_lbp" inputmode="decimal" dir="ltr" value="{{ form.rate_lbp }}" placeholder="89500">
+            {% if errors.get("rate_lbp") %}<p class="field-error">{{ t(errors.rate_lbp) }}</p>{% endif %}
+            <p class="hint" id="usd-preview" aria-live="polite"></p>
+          </div>
+          {{ m.field("paid_on", t("payments.paid_on"), form.paid_on, type="date", errors=errors) }}
+        </div>
+        <div class="pb-row">
+          {{ m.field("reference", t("payments.reference"), form.reference, errors=errors, required=false, attrs='maxlength="60" placeholder="' ~ t("rooms.ref_ph") ~ '"') }}
+          {{ m.field("note", t("payments.note"), form.note, errors=errors, required=false, attrs='maxlength="200"') }}
+          <div class="field{% if errors.get('proof') %} has-error{% endif %}">
+            <label for="proof">{{ t("payments.proof") }}</label>
+            <input id="proof" name="proof" type="file" accept="image/png,image/jpeg,application/pdf" aria-describedby="proof-hint">
+            <p class="hint" id="proof-hint">{{ t("payments.proof_hint") }}</p>
+            {% if errors.get("proof") %}<p class="field-error">{{ t(errors.proof) }}</p>{% endif %}
+          </div>
+        </div>
+        <button class="button" type="submit">{{ t("payments.save") }}</button>
+      </form>
+    </section>
+
+    <section class="pb-recent" aria-labelledby="recent-title" id="pb-recent">
+      <h2 id="recent-title" class="rm-h2">{{ t("payments.recent") }}</h2>
+      <p class="hint" id="pb-view-note" aria-live="polite" hidden data-idle="{{ t('rooms.tap_receipt') }}" data-open="{{ t('rooms.receipt_open') }}"></p>
+      {% if recent %}
+      <div class="table-wrap">
+        <table class="rm-t">
+          <thead><tr>
+            <th scope="col">#</th>
+            <th scope="col">{{ t("payments.paid_on") }}</th>
+            <th scope="col">{{ t("buildings.unit") }}</th>
+            <th scope="col">{{ t("payments.method") }}</th>
+            <th scope="col" class="num">{{ t("payments.amount") }}</th>
+            <th scope="col" class="num">USD</th>
+            <th scope="col"><span class="visually-hidden">{{ t("payments.receipt") }}</span></th>
+          </tr></thead>
+          <tbody>
+            {% for p in recent %}
+            <tr data-receipt="{{ p.id }}">
+              <th scope="row" class="rm-chg">{{ p.receipt_no }}</th>
+              <td dir="ltr">{{ p.paid_on.isoformat() }}</td>
+              <td class="serif">{{ p.unit.label }}</td>
+              <td>{{ t("method." ~ p.method) }}</td>
+              <td class="num" dir="ltr">{{ "{:,.0f}".format(p.amount) if p.currency == "LBP" else "%.2f"|format(p.amount) }} {{ p.currency }}</td>
+              <td class="num" dir="ltr">{{ "%.2f"|format(p.amount_usd) }}</td>
+              <td><a class="rm-lnk" href="{{ url_for('finance.receipt', payment_id=p.id) }}" data-open-receipt="{{ p.id }}">{{ t("payments.receipt") }}</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        <p>{{ t("payments.none") }}</p>
+      {% endif %}
+    </section>
   </div>
-  {% else %}
-    <p>{{ t("payments.none") }}</p>
-  {% endif %}
-</section>
+</div>
+
+<script type="application/json" id="payments-data">{{ {
+  "next_no": "%04d"|format(next_no), "me": g.user.name, "lang": lang,
+  "methods": method_labels,
+  "owes": t("payments.owes"), "settled": t("payments.settled"),
+  "still_owes": t("rooms.still_owes"), "owes_nothing": t("rooms.owes_nothing"), "credit": t("rooms.credit_amount"),
+  "charged": t("rooms.charged_line"), "nothing_yet": t("rooms.nothing_paid_yet"), "paid_by": t("rooms.paid_by_receipt"),
+  "unpaid": t("rooms.unpaid_amount"), "paid_ok": t("rooms.paid_ok"), "no_charges": t("rooms.no_charges_yet"),
+  "dues": dues,
+  "receipts": receipts
+}|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/payments.js') }}"></script>{% endblock %}

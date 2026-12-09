@@ -1,27 +1,31 @@
 # binaCom. – everything between neighbours
 
-A web app for Lebanese residential buildings (بينكم): residents, owners, tenants and their committee share fees (generator, water, elevator, concierge), USD/LBP payments with receipts, and announcements.
+A web app for Lebanese residential buildings (بينكم): residents, owners, tenants and their committee share the building's bills (generator, maintenance, water, elevator, cleaning, natour), USD/LBP payments with receipts, and announcements.
 
 GIN446 – Web Programming final project.
 
 ## Team
 
-| Member | ID | Main contributions |
-|---|---|---|
-| Gaelle Makdissi | 202301219 | Flask starter and layout; accounts (register, login, CSRF, validators); payments in USD/LBP, receipts, proof uploads, balances; building statement with fetch + CSV |
-| Carlo Efrem | 202400150 | Arabic/English and RTL; buildings, units, roles, switcher; fee templates, splits, monthly charges, opening balances; announcements |
+| Member | ID |
+|---|---|
+| Gaelle Makdissi | 202301219 |
+| Carlo Efrem | 202400150 |
 
 ## Links
 
-- Live site (Render): _add after first deploy_
+- Live site (Render): https://binacom.onrender.com/
 - Requirements: _link to requirements doc_
 
 ## Features
 
-- Accounts with phone (Lebanese format) or email and a password; one account can belong to several buildings
-- Roles per building: admin, treasurer, committee, owner, tenant; a building switcher
-- Units with generator ampere tiers; each owner decides if their tenant may see the building's books
-- Monthly fees in USD, split equally, as a fixed amount per unit, or by generator amperes
+- Accounts with a Lebanese phone number (confirmed with a 6-digit code) or email and a password; one account can belong to several buildings
+- Create a building, or join one with its building code (the committee approves each request) or with a WhatsApp invite link
+- Roles per building: admin, treasurer, committee, owner, tenant, plus custom roles with their own permissions; a building switcher
+- Units with their generator subscription (5A, 10A, ...); buildings can be deleted and restored within 30 days
+- The building's bills in USD:
+  - generator: one price per subscription size
+  - maintenance, water, elevator, cleaning, natour, or any bill you name: split equally between the apartments that are lived in
+  - empty apartments are left out; a live table shows what each apartment pays
 - Monthly charges (button or `flask --app app finance generate-charges`), one-off charges and opening balances
 - Payments in USD or LBP (the day's rate is saved), Whish/OMT and bank transfers, printable receipts, proof uploads
 - Each resident sees only their own balance; the committee sees every unit in the building statement
@@ -45,6 +49,8 @@ flask --app app run --debug
 
 Open http://127.0.0.1:5000/ · Health check: http://127.0.0.1:5000/health
 
+Locally, the 6-digit phone code is shown on screen (`PHONE_SENDER=log`), so you can sign up with any number.
+
 macOS / Linux: use `source .venv/bin/activate` and `cp .env.example .env`.
 
 ## Tests
@@ -64,29 +70,22 @@ bineye/              the application package
   i18n.py            Arabic / English, t("key") in templates
   security.py        CSRF token for every form
   validators.py      server-side validation (regex + allow-lists)
+  phone.py           6-digit phone codes (shown on screen locally, Twilio in production)
   models/            database tables
   main/              home page, /health
   auth/              register, login, logout
-  buildings/         buildings, units, members, roles, switcher
-  finance/           fees, charges, payments, receipts, balances
+  buildings/         buildings, units, neighbours, roles, invites, join requests, switcher
+  finance/           bills, charges, payments, receipts, balances
   reports/           building statement (+ JSON API, CSV)
   announcements/     committee announcements
   templates/         layout.html + pages
-  static/            css, js
+  static/            css, js, img
   translations/      en.json, ar.json + one <feature>.<lang>.json per feature
 migrations/          database migrations (Flask-Migrate)
 tests/               pytest tests
 ```
 
-## Deploy on Render
-
-1. Create a **PostgreSQL** database on Render and copy its *Internal Database URL*.
-2. Create a **Web Service** from this repo (branch `main`):
-   - Build command: `pip install -r requirements.txt && flask --app app db upgrade`
-   - Start command: `gunicorn app:app`
-   - Environment variables: `SECRET_KEY` (long random string), `DATABASE_URL` (the URL from step 1)
-3. Check `https://<your-app>.onrender.com/health` returns `"database": "ok"`.
-4. Optional: a Render **Cron Job** on the 1st of each month running `flask --app app finance generate-charges` creates that month's charges automatically. Without it, the treasurer clicks **Generate charges** on the Charges page.
+----
 
 ## Testing checklist
 

@@ -5,18 +5,34 @@
 {% block title %}{{ t("fees.title") }} · {{ t("app.name") }}{% endblock %}
 {% block main_class %}container rm-wrap{% endblock %}
 
+{% macro money_input(name, label, value) -%}
+<span class="bl-money{% if errors.get(name) %} has-error{% endif %}"><i aria-hidden="true">$</i>
+  <input id="{{ name }}" name="{{ name }}" inputmode="decimal" dir="ltr" placeholder="0.00" value="{{ value or '' }}" aria-label="{{ label }}"
+         {% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}></span>
+{%- if errors.get(name) %}<p class="field-error" id="{{ name }}-error">{{ t(errors[name]) }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro bill_head(kind, name, hint, core, remove=None) -%}
+<header class="bl-ch">
+  <span class="bl-ic k-{{ kind }}" aria-hidden="true"></span>
+  <span class="bl-nm"><b>{{ name }}</b>{% if hint %}<small>{{ hint }}</small>{% endif %}</span>
+  <span class="bl-tag{% if core %} core{% endif %}">{{ t("bills.always") if core else t("bills.optional") }}</span>
+  {% if remove %}<button type="submit" class="bl-x" name="remove" value="{{ remove }}" formnovalidate>{{ t("bills.remove") }}<span class="visually-hidden"> {{ name }}</span></button>{% endif %}
+</header>
+{%- endmacro %}
+
 {% block content %}
 <div class="rm-room">
-  {# ---- The building's mailboxes in the entrance: one per apartment. While a new fee is typed,
-       each box gets an envelope with what that apartment will pay. ---- #}
+  {# ---- The building's mailboxes in the entrance: one per apartment. Each box gets an envelope with what that
+       apartment pays a month, and it updates while the bills are typed. ---- #}
   <figure class="rm-scene rm-mbx" aria-label="{{ t('rooms.mailboxes_label') }}">
     <div class="mb-wall">
       <p class="mb-plate"><b>{{ g.building.name }}</b><span lang="ar" dir="rtl">صناديق البريد</span></p>
       <div class="mb-cab" id="mb-cab">
-        {% for floor, units in floors_of(g.building.units) %}
-        <div class="mb-row" style="--n: {{ units|length }}">
-          {% for u in units %}
-          <div class="mb-box" data-unit="{{ u.label }}">
+        {% for floor, row in floors_of(units) %}
+        <div class="mb-row" style="--n: {{ row|length }}">
+          {% for u in row %}
+          <div class="mb-box{% if u.occupied is false %} empty{% endif %}" data-unit="{{ u.id }}">
             <span class="slot" aria-hidden="true"></span>
             <span class="env" aria-hidden="true"><b data-amt></b></span>
             <span class="tag"><b>{{ u.label }}</b><small dir="ltr">{{ u.amperes }}A</small></span>
@@ -28,7 +44,7 @@
         <p class="mb-none">{{ t("people.no_units") }}</p>
         {% endfor %}
       </div>
-      <p class="mb-total" id="mb-total" aria-live="polite" data-idle="{{ t('rooms.mail_idle') }}" data-sum="{{ t('rooms.mail_total') }}">{{ t("rooms.mail_idle") }}</p>
+      <p class="mb-total" id="mb-total" aria-live="polite" data-idle="{{ t('rooms.mail_idle') }}" data-sum="{{ t('bills.mail_total') }}">{{ t("rooms.mail_idle") }}</p>
     </div>
   </figure>
 
@@ -40,17 +56,155 @@
       <a class="button-secondary" href="{{ url_for('finance.charges') }}">{{ t("charges.title") }}</a>
     </div>
     <p class="rm-lead">{{ t("fees.intro") }}</p>
+    {% if errors %}<p class="bl-err" role="alert">{{ t("bills.check") }}</p>{% endif %}
 
-    <section aria-labelledby="list-title" class="fe-list">
-      <h2 id="list-title" class="rm-h2">{{ t("fees.list") }}</h2>
-      {% if templates %}
+    <form method="post" class="bl" id="bills-form">
+      {{ m.csrf() }}
+
+      {# ---- 1. Which apartments share the bills ---- #}
+      <fieldset class="bl-sec">
+        <legend class="rm-h2"><span class="bl-n" aria-hidden="true">1</span>{{ t("bills.who") }}</legend>
+        <p class="bl-p">{{ t("bills.who_text") }}</p>
+        {% if units %}
+        <div class="bl-who">
+          {% for u in units %}
+          <label class="bl-u">
+            <input type="checkbox" name="lived" value="{{ u.id }}" {% if u.id|string in values.lived %}checked{% endif %}>
+            <b>{{ u.label }}</b>
+            <small><span dir="ltr">{{ u.amperes }}A</span> · <span class="on">{{ t("bills.lived") }}</span><span class="off">{{ t("bills.empty") }}</span></small>
+          </label>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p><a href="{{ url_for('buildings.overview') }}#units">{{ t("bills.add_units") }}</a></p>
+        {% endif %}
+      </fieldset>
+
+      {# ---- 2. The bills ---- #}
+      <section class="bl-sec" aria-labelledby="bills-title">
+        <h2 class="rm-h2" id="bills-title"><span class="bl-n" aria-hidden="true">2</span>{{ t("bills.list") }}</h2>
+        <p class="bl-p">{{ t("bills.list_text") }}</p>
+        <div class="bl-cards">
+          {# Generator: one price per subscription size #}
+          <article class="bl-card gen" data-bill="generator">
+            {{ bill_head("generator", t("bills.cat.generator"), t("bills.gen_sub"), true) }}
+            <p class="bl-p">{{ t("bills.gen_text") }}</p>
+            <div class="bl-amps">
+              {% for a in sizes %}
+              {% set n = units|selectattr("amperes", "equalto", a)|list|length %}
+              <div class="bl-amp">
+                <label class="a" for="gen_{{ a }}" dir="ltr">{{ a }}A</label>
+                <span class="n">{{ (t("bills.flats_one") if n == 1 else t("bills.flats_many"))|replace("{n}", n) }}<small>{{ t("bills.a_month") }}</small></span>
+                <span class="bl-fld">{{ money_input("gen_" ~ a, a ~ "A · " ~ t("bills.a_month"), values.get("gen_" ~ a)) }}</span>
+              </div>
+              {% endfor %}
+            </div>
+            <div class="bl-addamp">
+              <label for="new_amp">{{ t("bills.add_size") }}</label>
+              <span class="bl-fld"><input id="new_amp" name="new_amp" type="number" min="1" max="100" dir="ltr" placeholder="15" value="{{ values.get('new_amp', '') }}"
+                     {% if errors.get('new_amp') %}aria-invalid="true"{% endif %}><span dir="ltr">A</span></span>
+              <span class="bl-fld">{{ money_input("new_amp_price", t("bills.size_price"), values.get("new_amp_price")) }}</span>
+              {% if errors.get("new_amp") %}<p class="field-error">{{ t(errors.new_amp) }}</p>{% endif %}
+            </div>
+            {% set no_sub = units|selectattr("amperes", "equalto", 0)|list|length %}
+            {% if no_sub %}<p class="bl-foot">{{ t("bills.no_sub")|replace("{n}", no_sub) }}</p>{% endif %}
+          </article>
+
+          {# Bills split equally between the apartments that are lived in #}
+          {% for cat in core + optional %}
+          {% set key = "bill_" ~ cat %}
+          <article class="bl-card" data-bill="{{ cat }}"{% if cat in optional and not values.get(key) and not errors.get(key) %} data-off{% endif %}>
+            {{ bill_head(cat, t("bills.cat." ~ cat), t("bills.hint." ~ cat), cat in core, remove=(cat if cat in optional else None)) }}
+            <div class="bl-row">
+              <label class="bl-lab" for="{{ key }}">{{ t("bills.total_month") }}</label>
+              {{ money_input(key, t("bills.cat." ~ cat) ~ " · " ~ t("bills.total_month"), values.get(key)) }}
+              <p class="bl-eq" data-eq aria-live="polite"></p>
+            </div>
+          </article>
+          {% endfor %}
+
+          {# Bills the committee named itself #}
+          {% for fee in bills.others %}
+          {% set key = "other_" ~ fee.id %}
+          <article class="bl-card" data-bill="{{ key }}"{% if not values.get(key) and not errors.get(key) %} data-off{% endif %}>
+            {{ bill_head("other", fee.name, "", false, remove=key) }}
+            <div class="bl-row">
+              <span class="bl-fld"><label class="bl-lab" for="other_name_{{ fee.id }}">{{ t("bills.other_name") }}</label>
+                <input class="bl-name" id="other_name_{{ fee.id }}" name="other_name_{{ fee.id }}" maxlength="80" value="{{ values.get('other_name_' ~ fee.id, fee.name) }}"></span>
+              <span class="bl-fld"><label class="bl-lab" for="{{ key }}">{{ t("bills.total_month") }}</label>
+                {{ money_input(key, fee.name ~ " · " ~ t("bills.total_month"), values.get(key)) }}</span>
+              <p class="bl-eq" data-eq aria-live="polite"></p>
+            </div>
+          </article>
+          {% endfor %}
+          <article class="bl-card" data-bill="new_other"{% if not values.get("new_other_name") and not values.get("new_other_amount") and not errors.get("new_other_name") %} data-off{% endif %}>
+            {{ bill_head("other", t("bills.other"), t("bills.other_text"), false) }}
+            <div class="bl-row">
+              <span class="bl-fld"><label class="bl-lab" for="new_other_name">{{ t("bills.other_name") }}</label>
+                <input class="bl-name" id="new_other_name" name="new_other_name" maxlength="80" value="{{ values.get('new_other_name', '') }}"
+                       {% if errors.get('new_other_name') %}aria-invalid="true"{% endif %}>
+                {% if errors.get("new_other_name") %}<p class="field-error">{{ t(errors.new_other_name) }}</p>{% endif %}</span>
+              <span class="bl-fld"><label class="bl-lab" for="new_other_amount">{{ t("bills.total_month") }}</label>
+                {{ money_input("new_other_amount", t("bills.other") ~ " · " ~ t("bills.total_month"), values.get("new_other_amount")) }}</span>
+              <p class="bl-eq" data-eq aria-live="polite"></p>
+            </div>
+          </article>
+        </div>
+
+        <div class="bl-add" hidden>
+          <span class="bl-addh">{{ t("bills.add") }}</span>
+          {% for cat in optional %}
+          <button type="button" class="bl-chip" data-add="{{ cat }}"><span class="bl-ic k-{{ cat }}" aria-hidden="true"></span>+ {{ t("bills.cat." ~ cat) }}</button>
+          {% endfor %}
+          <button type="button" class="bl-chip" data-add="new_other"><span class="bl-ic k-other" aria-hidden="true"></span>+ {{ t("bills.other") }}</button>
+        </div>
+
+        <div class="bl-due">
+          <label for="due_day">{{ t("bills.due") }}</label>
+          <input id="due_day" name="due_day" type="number" min="1" max="28" dir="ltr" value="{{ values.due_day }}" {% if errors.get('due_day') %}aria-invalid="true"{% endif %}>
+          <span>{{ t("bills.due_of") }}</span>
+          {% if errors.get("due_day") %}<p class="field-error">{{ t(errors.due_day) }}</p>{% endif %}
+        </div>
+      </section>
+
+      {# ---- 3. What each apartment pays (filled in again live while typing) ---- #}
+      <section class="bl-sec" aria-labelledby="pays-title">
+        <h2 class="rm-h2" id="pays-title"><span class="bl-n" aria-hidden="true">3</span>{{ t("bills.table") }}</h2>
+        <div class="table-wrap">
+          <table class="rm-t bl-t" id="bills-table">
+            <thead><tr><th scope="col">{{ t("bills.apartment") }}</th>
+              {% for fee in shown %}<th scope="col" class="num">{{ t("bills.cat." ~ fee.category) if fee.category != "other" and fee.split in ("equal", "tier") else fee.name }}</th>{% endfor %}
+              <th scope="col" class="num">{{ t("bills.total") }}</th></tr></thead>
+            <tbody>
+              {% set ns = namespace(grand=0) %}
+              {% for u in units %}
+              {% set row = table[u.id] %}
+              {% set total = row.values()|sum %}
+              {% set ns.grand = ns.grand + total %}
+              <tr{% if u.occupied is false %} class="off"{% endif %}><th scope="row">{{ u.label }} <small dir="ltr">{{ u.amperes }}A</small></th>
+                {% if u.occupied is false %}<td colspan="{{ shown|length }}" class="num em">{{ t("bills.empty") }}</td>
+                {% else %}{% for fee in shown %}<td class="num" dir="ltr">{{ "$%.2f"|format(row[fee.id]) if fee.id in row else "–" }}</td>{% endfor %}{% endif %}
+                <td class="num tot" dir="ltr">${{ "%.2f"|format(total) }}</td></tr>
+              {% endfor %}
+            </tbody>
+            <tfoot><tr><th scope="row" colspan="{{ shown|length + 1 }}">{{ t("bills.total") }}</th><td class="num tot" dir="ltr">${{ "%.2f"|format(ns.grand) }}</td></tr></tfoot>
+          </table>
+        </div>
+        <div class="bl-save"><button type="submit" class="button">{{ t("bills.save") }}</button></div>
+      </section>
+    </form>
+
+    {% if bills.older %}
+    <section class="bl-sec bl-older" aria-labelledby="older-title">
+      <h2 class="rm-h2" id="older-title">{{ t("bills.older") }}</h2>
+      <p class="bl-p">{{ t("bills.older_text") }}</p>
       <ul class="fe-cards">
-        {% for f in templates %}
+        {% for f in bills.older %}
         <li class="fe-card{% if not f.active %} paused{% endif %}">
           <span class="fe-ic cat-{{ f.category }}" aria-hidden="true"></span>
           <span class="what">
             <b>{{ f.name }}</b>
-            <small>{{ t("fee_cat." ~ f.category) }} · {{ t("split." ~ f.split) }} · {{ t("fees.due_day") }} {{ f.due_day }}</small>
+            <small>{{ t("fee_cat." ~ f.category) }} · {{ t("split." ~ f.split) }}</small>
           </span>
           <span class="amt" dir="ltr">${{ "%.2f"|format(f.amount_usd) }}{% if f.split == "ampere" %}<small> / A</small>{% endif %}</span>
           <form method="post" action="{{ url_for('finance.toggle_fee', fee_id=f.id) }}" class="fe-toggle">
@@ -61,67 +215,13 @@
         </li>
         {% endfor %}
       </ul>
-      {% else %}
-        <p>{{ t("fees.none") }}</p>
-      {% endif %}
     </section>
-
-    <section class="rm-card fe-new" aria-labelledby="new-fee-title">
-      <h2 id="new-fee-title" class="rm-h2">{{ t("fees.new") }}</h2>
-      <form method="post" class="fe-form" id="fee-form" data-preview-url="{{ url_for('finance.fee_preview') }}">
-        {{ m.csrf() }}
-        <div class="fe-step">
-          <span class="n" aria-hidden="true">1</span>
-          <div class="pb-row">
-            {{ m.field("name", t("fees.name"), form.name, errors=errors, attrs='maxlength="80" placeholder="Moteur"') }}
-            <div class="field">
-              <label for="category">{{ t("fees.category") }}</label>
-              <select id="category" name="category">
-                {% for c in categories %}<option value="{{ c }}" {% if c == form.category %}selected{% endif %}>{{ t("fee_cat." ~ c) }}</option>{% endfor %}
-              </select>
-            </div>
-          </div>
-        </div>
-        <div class="fe-step">
-          <span class="n" aria-hidden="true">2</span>
-          <fieldset class="pb-seg-wrap{% if errors.get('split') %} has-error{% endif %}">
-            <legend class="rm-label">{{ t("fees.split") }}</legend>
-            <div class="pb-seg">
-              {% for s in splits %}<label><input type="radio" name="split" value="{{ s }}" {% if s == form.split %}checked{% endif %}><span>{{ t("split." ~ s) }}</span></label>{% endfor %}
-            </div>
-            {% if errors.get("split") %}<p class="field-error">{{ t(errors.split) }}</p>{% endif %}
-          </fieldset>
-        </div>
-        <div class="fe-step">
-          <span class="n" aria-hidden="true">3</span>
-          <div class="pb-row">
-            <div class="field{% if errors.get('amount_usd') %} has-error{% endif %}">
-              <label for="amount_usd" id="amount-label"
-                     data-equal="{{ t('fees.amount_total') }}" data-fixed="{{ t('fees.amount_unit') }}"
-                     data-ampere="{{ t('fees.amount_ampere') }}">{{ t("fees.amount_total") }}</label>
-              <input id="amount_usd" name="amount_usd" inputmode="decimal" required value="{{ form.amount_usd }}" dir="ltr" placeholder="0.00"
-                     {% if errors.get('amount_usd') %}aria-invalid="true" aria-describedby="amount-error"{% endif %}>
-              {% if errors.get("amount_usd") %}<p class="field-error" id="amount-error">{{ t(errors.amount_usd) }}</p>{% endif %}
-            </div>
-            {{ m.field("due_day", t("fees.due_day"), form.due_day, type="number", errors=errors, attrs='min="1" max="28"') }}
-          </div>
-        </div>
-        <button class="button" type="submit">{{ t("fees.save") }}</button>
-      </form>
-
-      <div id="fee-preview" class="preview fe-preview" aria-live="polite" hidden>
-        <h3>{{ t("fees.preview") }} ({{ unit_count }} {{ t("buildings.units")|lower }})</h3>
-        <div class="table-wrap">
-          <table class="rm-t">
-            <thead><tr><th scope="col">{{ t("buildings.unit") }}</th><th scope="col">{{ t("buildings.amperes") }}</th><th scope="col" class="num">USD</th></tr></thead>
-            <tbody></tbody>
-            <tfoot><tr><th scope="row" colspan="2">{{ t("fees.total") }}</th><td class="num" dir="ltr"></td></tr></tfoot>
-          </table>
-        </div>
-      </div>
-    </section>
+    {% endif %}
   </div>
 </div>
+
+{# For fees.js: the units, older fees and words, so the table and the mailboxes update while typing. #}
+<script type="application/json" id="bills-data">{{ page_data|tojson }}</script>
 {% endblock %}
 
 {% block scripts %}<script src="{{ url_for('static', filename='js/fees.js') }}"></script>{% endblock %}

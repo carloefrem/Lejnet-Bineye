@@ -18,7 +18,7 @@ def pay(client, unit_id, amount="20", currency="USD", method="cash_usd", rate=""
 
 def setup_billed(client):
     units = building_with_units(client)
-    add_fee(client)                                   # moteur $4/A -> 1A owes 20, 1B owes 40
+    add_fee(client)                                   # generator 5A = $20, 10A = $40 -> 1A owes 20, 1B owes 40
     client.post("/charges/generate", data={"period": "2026-12"})
     return units
 

@@ -13,12 +13,22 @@ def money(value):
     return Decimal(value).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
+def lived_in(units):
+    """The units that share the bills: empty units are left out."""
+    return [u for u in units if u.occupied is not False]
+
+
 def split_amounts(fee, units):
     """Return {unit_id: amount} for one fee template and a list of units.
 
-    equal: the total is divided between units; leftover cents go to the first
-    units so the shares always add up to the exact total.
+    Only units that are lived in pay. equal: the total is divided between them; leftover
+    cents go to the first units so the shares always add up to the exact total.
+    tier: each unit pays the price of its generator subscription size (no size, no charge).
     """
+    units = lived_in(units)
+    if fee.split == "tier":
+        prices = fee.tier_prices()
+        return {u.id: money(prices[u.amperes]) for u in units if u.amperes > 0 and u.amperes in prices}
     amount = Decimal(fee.amount_usd)
     if fee.split == "fixed":
         return {u.id: money(amount) for u in units}

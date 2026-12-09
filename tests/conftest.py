@@ -58,6 +58,13 @@ def building_with_units(client, units=(("1A", "5"), ("1B", "10"), ("2A", "0"))):
     return {u.label: u for u in Unit.query.all()}
 
 
-def add_fee(client, name="Moteur", split="ampere", amount="4", category="generator", due_day="10"):
-    return client.post("/fees", data={"name": name, "category": category, "split": split,
-                                      "amount_usd": amount, "due_day": due_day})
+def save_bills(client, lived=None, **fields):
+    """Save the bills page. The page always sends which units are lived in: all of them unless `lived` says."""
+    from bineye.models import Unit
+    ids = lived if lived is not None else [u.id for u in Unit.query.all()]
+    return client.post("/fees", data={"due_day": "10", "lived": [str(i) for i in ids], **fields})
+
+
+def add_fee(client):
+    """Generator: a 5A subscription costs $20 a month, 10A costs $40."""
+    return save_bills(client, gen_5="20", gen_10="40")

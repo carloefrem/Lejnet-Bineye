@@ -159,13 +159,12 @@ def overview():
     building = g.building
     members = (Membership.query.filter_by(building_id=building.id)
                .join(User).order_by(User.name).all())
-    my_unit_ids = {m.unit_id for m in members if m.user_id == g.user.id and m.role == "owner"}
     invites = [i for i in Invite.query.filter_by(building_id=building.id, used_at=None, cancelled_at=None)
                .order_by(Invite.created_at.desc()).all() if i.open] if has_perm("books", "people") else []
     just_created = session.pop("just_created", None) == building.id
     return render_template(
         "buildings/overview.html",
-        building=building, members=_group_members(members), invites=invites, my_owned_unit_ids=my_unit_ids,
+        building=building, members=_group_members(members), invites=invites,
         unit_kinds=UNIT_KINDS, ampere_choices=AMPERE_CHOICES, just_created=just_created,
         is_admin=has_role("admin"), sees_members=has_perm("books", "people"),
         custom_roles=len(building.roles) != 5 or any(r.key not in {"admin", "owner", "tenant", "treasurer", "committee"}

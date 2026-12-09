@@ -94,16 +94,7 @@
           </div>
           <div class="ug-bk">
             <span class="k">{{ t("buildings.tenant_books") }}</span>
-            {% if unit.id in my_owned_unit_ids %}
-              <form method="post" action="{{ url_for('buildings.tenant_books', unit_id=unit.id) }}" class="row-form">
-                {{ i.csrf() }}
-                <input type="hidden" name="allow" value="{{ '0' if unit.tenant_can_view_books else '1' }}">
-                <span>{{ t("buildings.yes") if unit.tenant_can_view_books else t("buildings.no") }}</span>
-                <button class="button-secondary" type="submit">{{ t("buildings.change") }}</button>
-              </form>
-            {% else %}
-              <span class="v">{{ t("buildings.yes") if unit.tenant_can_view_books else t("buildings.no") }}</span>
-            {% endif %}
+            <span class="v">{{ t("buildings.yes") if unit.tenant_can_view_books else t("buildings.no") }}</span>
           </div>
         </article>
         {% endfor %}

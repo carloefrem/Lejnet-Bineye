@@ -85,7 +85,21 @@ migrations/          database migrations (Flask-Migrate)
 tests/               pytest tests
 ```
 
-----
+## Deploy on Render
+
+1. Create a **PostgreSQL** database on Render in the **same region** as the web service (we use Frankfurt) and copy its *Internal Database URL*.
+2. Create a **Web Service** from this repo (branch `main`):
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `flask --app app db upgrade && gunicorn app:app`
+     (the database is updated when the site starts, because the build step can't reach the database's internal address)
+   - Environment variables:
+     - `DATABASE_URL`: the Internal Database URL from step 1
+     - `SECRET_KEY`: a long random string (Render's **Generate** button)
+     - `PHONE_VERIFICATION`: `0` while testing. For real users, keep it on and set `PHONE_SENDER=twilio` with the `TWILIO_*` settings (see `.env.example`), otherwise the code is shown on screen.
+3. Check `https://<your-app>.onrender.com/health` returns `"database": "ok"`.
+4. Optional: a Render **Cron Job** on the 1st of each month running `flask --app app finance generate-charges` creates that month's charges automatically. Without it, the treasurer clicks **Generate charges** on the Charges page.
+
+Every merge into `main` deploys again automatically. On the free plan the site sleeps after about 15 minutes without visitors, so the first visit after that is slow.
 
 ## Testing checklist
 
